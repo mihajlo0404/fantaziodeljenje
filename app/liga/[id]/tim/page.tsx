@@ -3,6 +3,7 @@ import { Card, Flash, Loading, btnCls, btnGhostCls, inputCls } from "@/component
 import { formatDate, fmtPts, getCurrentRound, getLeagueContext, type Player } from "@/lib/data";
 import { toLineup } from "@/lib/lineup";
 import { getPlayerStats } from "@/lib/stats";
+import { PredictionCard } from "./prediction";
 import { TeamBuilder } from "./team-builder";
 import { leaveLeague, renameTeam } from "./actions";
 
@@ -23,13 +24,17 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
   }
 
   const round = await getCurrentRound(supabase, id);
-  const [{ data: players }, { data: lineupRows }, { data: scores }, { data: lastScored }, stats] = await Promise.all([
+  const [{ data: players }, { data: lineupRows }, { data: scores }, { data: lastScored }, stats, { data: preds }] = await Promise.all([
     supabase.from("players").select("*").eq("league_id", id).order("name"),
     supabase.from("lineups").select("round_id, player_id, slot, bench_order, is_captain, rounds(number)").eq("team_id", team.id),
-    supabase.from("team_round_scores").select("points, rounds(number, name)").eq("team_id", team.id),
+    supabase.from("team_round_scores").select("round_id, points, prediction_points, rounds(number, name)").eq("team_id", team.id),
     supabase.from("rounds").select("id").eq("league_id", id).eq("status", "scored").order("number", { ascending: false }).limit(1),
     getPlayerStats(supabase, id),
+    league.prediction_enabled
+      ? supabase.from("predictions").select("round_id, value").eq("team_id", team.id)
+      : Promise.resolve({ data: [] as { round_id: number; value: number }[] }),
   ]);
+  const predBy = new Map((preds ?? []).map((p) => [p.round_id, Number(p.value)]));
 
   const rows = (lineupRows ?? []) as unknown as LineupRow[];
   const byRound = new Map<number, LineupRow[]>();
@@ -72,9 +77,25 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
   const lastPoints: Record<string, number | "ods."> = {};
   for (const r of lastResults ?? []) lastPoints[r.player_id] = r.absent ? "ods." : Number(r.points);
 
-  const history = ((scores ?? []) as unknown as { points: number; rounds: { number: number; name: string } }[]).sort(
-    (a, b) => a.rounds.number - b.rounds.number,
-  );
+  type ScoreRow = { round_id: number; points: number; prediction_points: number; rounds: { number: number; name: string } };
+  const history = ((scores ?? []) as unknown as ScoreRow[]).sort((a, b) => a.rounds.number - b.rounds.number);
+
+  // stvarni prosek po kolu (za poređenje sa prognozom)
+  const avgBy = new Map<number, number>();
+  if (league.prediction_enabled && history.length) {
+    const { data: rr } = await supabase
+      .from("round_results")
+      .select("round_id, points, absent, players!inner(role)")
+      .in("round_id", history.map((h) => h.round_id))
+      .eq("players.role", "student")
+      .eq("absent", false);
+    const acc = new Map<number, { s: number; n: number }>();
+    for (const r of rr ?? []) {
+      const a = acc.get(r.round_id) ?? { s: 0, n: 0 };
+      acc.set(r.round_id, { s: a.s + Number(r.points), n: a.n + 1 });
+    }
+    for (const [k, a] of acc) avgBy.set(k, Math.round((a.s / a.n) * 10) / 10);
+  }
 
   return (
     <>
@@ -90,6 +111,21 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
         </p>
       </div>
       <Flash error={sp.greska} ok={sp.ok} />
+
+      {league.prediction_enabled && (
+        <div className="mb-4">
+          <PredictionCard
+            key={round?.id ?? "x"}
+            leagueId={id}
+            roundId={round?.id ?? null}
+            initial={round ? predBy.get(round.id) ?? null : null}
+            min={Number(league.points_min)}
+            max={Number(league.points_max)}
+            multiplier={Number(league.prediction_multiplier)}
+            resultLabel={labels.result}
+          />
+        </div>
+      )}
 
       <TeamBuilder
         key={round?.id ?? "zatvoreno"}
@@ -124,8 +160,19 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
           ) : (
             <ul className="divide-y divide-line text-sm">
               {history.map((h) => (
-                <li key={h.rounds.number} className="flex justify-between py-2">
-                  <span>{h.rounds.number}. {labels.round.toLowerCase()} – {h.rounds.name}</span>
+                <li key={h.rounds.number} className="flex items-center justify-between gap-3 py-2">
+                  <span className="min-w-0">
+                    <span className="block">{h.rounds.number}. {labels.round.toLowerCase()} – {h.rounds.name}</span>
+                    {league.prediction_enabled && (
+                      <span className="block text-xs text-muted">
+                        prognoza {predBy.has(h.round_id) ? fmtPts(predBy.get(h.round_id)!) : "–"} · prosek{" "}
+                        {avgBy.has(h.round_id) ? fmtPts(avgBy.get(h.round_id)!) : "–"} ·{" "}
+                        <span className={Number(h.prediction_points) > 0 ? "text-good" : predBy.has(h.round_id) ? "text-bad" : ""}>
+                          +{fmtPts(h.prediction_points)}
+                        </span>
+                      </span>
+                    )}
+                  </span>
                   <span className="font-display text-lg font-bold">{fmtPts(h.points)}</span>
                 </li>
               ))}

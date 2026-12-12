@@ -69,6 +69,7 @@ export type ThemeDefaults = {
   price_min: number;
   starters_count: number;
   bench_count: number;
+  prediction_enabled: boolean;
 };
 
 export type Theme = {
@@ -111,6 +112,7 @@ const base: ThemeDefaults = {
   price_min: 6,
   starters_count: 4,
   bench_count: 2,
+  prediction_enabled: false,
 };
 
 export const THEMES: Theme[] = [
@@ -126,7 +128,7 @@ export const THEMES: Theme[] = [
       period: "Tromesečje", round: "Kolo", event: "Kontrolni", absent: "Odsutan",
       result: "Rezultat kontrolnog",
     },
-    defaults: base,
+    defaults: { ...base, prediction_enabled: true },
     suggestedPrice: 9,
   },
   {

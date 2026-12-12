@@ -28,6 +28,15 @@ export async function saveLineup(input: {
   return { ok: true };
 }
 
+export async function savePrediction(input: { leagueId: string; roundId: number; value: number | null }): Promise<SaveResult> {
+  const supabase = await createClient();
+  // rok, opseg i članstvo proverava baza u save_prediction
+  const { error } = await supabase.rpc("save_prediction", { p_round_id: input.roundId, p_value: input.value });
+  if (error) return { ok: false, error: error.message };
+  revalidatePath(`/liga/${input.leagueId}/tim`);
+  return { ok: true };
+}
+
 export async function renameTeam(formData: FormData) {
   const leagueId = String(formData.get("league_id") ?? "");
   const name = String(formData.get("name") ?? "").trim();

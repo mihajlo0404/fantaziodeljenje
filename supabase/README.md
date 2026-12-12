@@ -10,8 +10,9 @@ U Supabase → **SQL Editor** pokreni redom (svaki fajl jednom):
 6. `migrations/0006_price_formula.sql` – promena cena po formuli Evroliga Fantazi
 7. `migrations/0007_price_offset.sql` – pomeraj u formuli (cene se više razlikuju)
 8. `migrations/0008_player_stats.sql` – prosek poena i popularnost igrača (za sortiranje)
+9. `migrations/0009_predictions.sql` – prognoza proseka
 
-Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007** i **0008** (one koje još nisi). Tvoji postojeći igrači, kola i
+Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007**, **0008** i **0009** (one koje još nisi). Tvoji postojeći igrači, kola i
 timovi automatski prelaze u ligu „Odeljenje Fantazi“, a ti (admin) postaješ njen vlasnik.
 
 ## Kako radi
@@ -41,3 +42,9 @@ Globalni admin (`profiles.is_admin = true`) vidi i može da menja sve lige.
 - odsutan: −0.1 (podesivo), cena ne pada ispod minimalne
 - poeni 0–100 (učionica…): `(poeni − 40 − 3.5 × cena) / 80`, trener `/ 140` → igrač sa obično X poena vredi (X − 40) ÷ 3.5
 - ostale teme: Evroliga formula skalirana na svoje poene (pomeraj 0)
+
+## Prognoza proseka
+
+Pred svako kolo svaki tim upiše koliki će biti prosek kontrolnog (Moj tim → Prognoza proseka).
+Ako je stvarni prosek prisutnih ≥ prognoze, tim dobija prognozu kao poene (× množilac); ako preceni – 0.
+Uključuje se u Upravljanje → Pravila → Bodovanje.

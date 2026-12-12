@@ -92,7 +92,22 @@ async function Settings({ params, searchParams }: PageProps<"/liga/[id]/upravlja
           </div>
         </Card>
 
-        <Card title="Bodovanje">{fields(scoring)}</Card>
+        <Card title="Bodovanje">
+          {fields(scoring)}
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Toggle
+              name="prediction_enabled"
+              checked={league.prediction_enabled}
+              title="Prognoza proseka"
+              hint="Pred svako kolo tim proceni prosek. Ako je prognoza ≤ stvarnog proseka, dobija toliko poena; ako preceni – 0."
+            />
+            <label className="block text-sm">
+              <span className="font-medium">Prognoza ×</span>
+              <input name="prediction_multiplier" type="number" step="0.01" min="0" max="10" defaultValue={Number(league.prediction_multiplier)} required className={`${inputCls} mt-1`} />
+              <span className="mt-1 block text-xs text-muted">1 = prognoza 70 donosi 70 poena, 0.5 = 35</span>
+            </label>
+          </div>
+        </Card>
         <Card title="Cene posle kola">
           {fields(prices)}
           <p className="mt-3 text-xs text-muted">

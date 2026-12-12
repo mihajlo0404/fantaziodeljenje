@@ -24,6 +24,7 @@ const NUMERIC = [
   "budget",
   "captain_multiplier",
   "bench_multiplier",
+  "prediction_multiplier",
   "transfers_per_round",
   "points_min",
   "points_max",
@@ -45,6 +46,7 @@ export async function updateLeague(fd: FormData) {
     is_public: fd.get("is_public") === "on",
     reveal_lineups: fd.get("reveal_lineups") === "on",
     coach_enabled: fd.get("coach_enabled") === "on",
+    prediction_enabled: fd.get("prediction_enabled") === "on",
     coach_points_mode: str(fd, "coach_points_mode") === "manual" ? "manual" : "average",
   };
   for (const f of NUMERIC) {

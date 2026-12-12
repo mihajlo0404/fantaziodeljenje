@@ -20,6 +20,8 @@ export type League = {
   bench_count: number;
   coach_enabled: boolean;
   coach_points_mode: "average" | "manual";
+  prediction_enabled: boolean;
+  prediction_multiplier: number;
   budget: number;
   captain_multiplier: number;
   bench_multiplier: number;
