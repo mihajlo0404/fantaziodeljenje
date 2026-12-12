@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -32,11 +33,20 @@ export async function signUp(formData: FormData) {
   if (!displayName) back("/registracija", "Unesite ime", next);
   if (password.length < 6) back("/registracija", "Lozinka mora imati bar 6 karaktera", next);
 
+  // Link za potvrdu vodi na adresu sa koje je rađena registracija (Vercel, a ne localhost).
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
+  const origin = h.get("origin") ?? (host ? `${proto}://${host}` : "");
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { display_name: displayName } },
+    options: {
+      data: { display_name: displayName },
+      emailRedirectTo: origin ? `${origin}/auth/potvrda?next=${encodeURIComponent(next)}` : undefined,
+    },
   });
   if (error) back("/registracija", error.message, next);
 

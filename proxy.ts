@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/prijava", "/registracija"];
+const PUBLIC_PATHS = ["/prijava", "/registracija", "/auth/"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -43,7 +43,7 @@ export async function proxy(request: NextRequest) {
 
   // neulogovan → prijava, pa nazad na traženu stranicu (npr. link poziva u ligu)
   if (!user && !isPublic) return redirectTo("/prijava", path === "/" ? undefined : path + request.nextUrl.search);
-  if (user && isPublic) return redirectTo("/");
+  if (user && isPublic && !path.startsWith("/auth/")) return redirectTo("/");
 
   return response;
 }
