@@ -1,0 +1,32 @@
+# Baza – podešavanje
+
+U Supabase → **SQL Editor** pokreni redom (svaki fajl jednom):
+
+1. `migrations/0001_schema.sql`
+2. `migrations/0002_rls.sql`
+3. `migrations/0003_functions.sql`
+4. `migrations/0004_bench_multiplier.sql` – samo ako si 0001 pokrenuo pre nego što je dodat `bench_multiplier`
+5. `migrations/0005_multi_league.sql` – **više liga** (svako pravi svoju ligu, poziva prijatelje kodom)
+
+Ako si 0001–0003 već pokrenuo ranije, pokreni samo **0005**. Tvoji postojeći igrači, kola i
+timovi automatski prelaze u ligu „Odeljenje Fantazi“, a ti (admin) postaješ njen vlasnik.
+
+## Kako radi
+
+- Svako se registruje i na početnoj strani bira **Napravi ligu** ili **Uđi kodom**.
+- Ko napravi ligu je njen **vlasnik**: bira temu (učionica, košarka, fudbal, kancelarija,
+  esport, muzika, kuhinja, atletika, šah ili svoja tema), dodaje igrače, kola i unosi rezultate.
+- Vlasnik može da postavi i druge **admine lige** (Upravljanje → Članovi).
+- Prijatelji ulaze preko linka `/pridruzi/KOD` ili ukucaju kod na stranici „Pridruži se“.
+- Javne lige se vide svima i u njih se ulazi bez koda.
+
+## Redosled rada u ligi
+
+1. Upravljanje → **Pravila** (budžet, broj igrača, bodovanje, cene)
+2. Upravljanje → **Tema i nazivi** (scena, boja, kako se šta zove)
+3. Upravljanje → **Igrači** (jedan po jedan ili ceo spisak odjednom)
+4. Upravljanje → **Kola i rezultati**: dodaj kolo sa rokom
+5. Članovi slažu timove do roka
+6. Posle roka: unesi rezultate → **Obračunaj kolo** (poeni timova + nove cene)
+
+Globalni admin (`profiles.is_admin = true`) vidi i može da menja sve lige.
