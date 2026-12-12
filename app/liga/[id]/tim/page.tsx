@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Card, Flash, Loading, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { formatDate, fmtPts, getCurrentRound, getLeagueContext, type Player } from "@/lib/data";
 import { toLineup } from "@/lib/lineup";
+import { getPlayerStats } from "@/lib/stats";
 import { TeamBuilder } from "./team-builder";
 import { leaveLeague, renameTeam } from "./actions";
 
@@ -22,11 +23,12 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
   }
 
   const round = await getCurrentRound(supabase, id);
-  const [{ data: players }, { data: lineupRows }, { data: scores }, { data: lastScored }] = await Promise.all([
+  const [{ data: players }, { data: lineupRows }, { data: scores }, { data: lastScored }, stats] = await Promise.all([
     supabase.from("players").select("*").eq("league_id", id).order("name"),
     supabase.from("lineups").select("round_id, player_id, slot, bench_order, is_captain, rounds(number)").eq("team_id", team.id),
     supabase.from("team_round_scores").select("points, rounds(number, name)").eq("team_id", team.id),
     supabase.from("rounds").select("id").eq("league_id", id).eq("status", "scored").order("number", { ascending: false }).limit(1),
+    getPlayerStats(supabase, id),
   ]);
 
   const rows = (lineupRows ?? []) as unknown as LineupRow[];
@@ -112,6 +114,7 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
         available={available}
         coachLocked={Boolean(prev?.coach) && !isFirstOfTerm}
         lastPoints={lastPoints}
+        stats={stats}
       />
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">

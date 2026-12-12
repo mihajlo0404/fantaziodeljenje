@@ -1,15 +1,22 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { avatarColor, initials } from "@/components/seat";
 import { Card, Loading } from "@/components/ui";
 import { fmtPrice, fmtPts, getLeagueContext, type Player, type Round } from "@/lib/data";
+import { SORT_LABELS, getPlayerStats, sortPlayers, type SortDir, type SortKey } from "@/lib/stats";
 
-async function Players({ params }: PageProps<"/liga/[id]/igraci">) {
-  const { id } = await params;
+const KEYS: SortKey[] = ["price", "avg", "pop", "last", "name"];
+
+async function Players({ params, searchParams }: PageProps<"/liga/[id]/igraci">) {
+  const [{ id }, sp] = await Promise.all([params, searchParams]);
+  const sort: SortKey = KEYS.includes(sp.sort as SortKey) ? (sp.sort as SortKey) : "avg";
+  const dir: SortDir = sp.dir === "asc" ? "asc" : sp.dir === "desc" ? "desc" : sort === "name" ? "asc" : "desc";
   const { supabase, labels, league } = await getLeagueContext(id);
 
-  const [{ data: players }, { data: rounds }] = await Promise.all([
+  const [{ data: players }, { data: rounds }, stats] = await Promise.all([
     supabase.from("players").select("*").eq("league_id", id).eq("active", true).order("name"),
     supabase.from("rounds").select("*").eq("league_id", id).eq("status", "scored").order("number"),
+    getPlayerStats(supabase, id),
   ]);
   const scored = (rounds ?? []) as Round[];
   const roundIds = scored.map((r) => r.id);
@@ -29,7 +36,24 @@ async function Players({ params }: PageProps<"/liga/[id]/igraci">) {
   );
 
   const all = (players ?? []) as Player[];
-  const students = all.filter((p) => p.role === "student").sort((a, b) => (totals.get(b.id) ?? 0) - (totals.get(a.id) ?? 0));
+  const lastPts: Record<string, number> = {};
+  for (const r of results ?? []) if (r.round_id === last?.id && !r.absent) lastPts[r.player_id] = Number(r.points);
+  const students = sortPlayers(all.filter((p) => p.role === "student"), sort, dir, stats, lastPts);
+
+  // klik na zaglavlje: isti ključ → obrni smer, novi ključ → podrazumevani smer
+  const href = (k: SortKey) => {
+    const d: SortDir = k === sort ? (dir === "asc" ? "desc" : "asc") : k === "name" ? "asc" : "desc";
+    return `/liga/${id}/igraci?sort=${k}&dir=${d}`;
+  };
+  const th = (k: SortKey, right = true) => (
+    <th key={k} className={`py-2 pr-4 ${right ? "text-right" : ""}`}>
+      <Link href={href(k)} scroll={false} className={`whitespace-nowrap hover:text-foreground ${k === sort ? "text-accent" : ""}`}>
+        {k === "last" ? "Posl." : k === "avg" ? "Prosek" : SORT_LABELS[k]}
+        {k === sort ? (dir === "asc" ? " ↑" : " ↓") : ""}
+      </Link>
+    </th>
+  );
+  const pct = (pid: string) => (stats[pid]?.pct != null ? `${stats[pid]!.pct}%` : "–");
   const coaches = all.filter((p) => p.role === "coach");
 
   const change = (pid: string) => {
@@ -53,8 +77,10 @@ async function Players({ params }: PageProps<"/liga/[id]/igraci">) {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-line text-left font-display text-xs uppercase tracking-[0.15em] text-muted">
-                  <th className="py-2 pr-4">Ime</th>
-                  <th className="py-2 pr-4 text-right">Cena</th>
+                  {th("name", false)}
+                  {th("price")}
+                  {th("avg")}
+                  {th("pop")}
                   <th className="py-2 pr-4 text-right">Ukupno</th>
                   {scored.map((r) => (
                     <th key={r.id} className="px-2 py-2 text-right" title={r.name}>K{r.number}</th>
@@ -82,6 +108,17 @@ async function Players({ params }: PageProps<"/liga/[id]/igraci">) {
                       {fmtPrice(p.price)}
                       {change(p.id)}
                     </td>
+                    <td className="py-2 pr-4 text-right font-display text-base font-bold">
+                      {stats[p.id]?.avg != null ? fmtPts(stats[p.id]!.avg!) : "–"}
+                    </td>
+                    <td className="py-2 pr-4 text-right">
+                      <div className="ml-auto flex w-16 flex-col items-end gap-0.5">
+                        <span className="text-xs font-semibold">{pct(p.id)}</span>
+                        <span className="h-1 w-full overflow-hidden rounded bg-line">
+                          <span className="block h-full bg-accent" style={{ width: `${stats[p.id]?.pct ?? 0}%` }} />
+                        </span>
+                      </div>
+                    </td>
                     <td className="py-2 pr-4 text-right font-display text-base font-bold text-accent">{fmtPts(totals.get(p.id) ?? 0)}</td>
                     {scored.map((r) => {
                       const x = res.get(`${r.id}:${p.id}`);
@@ -104,9 +141,12 @@ async function Players({ params }: PageProps<"/liga/[id]/igraci">) {
             {coaches.map((c) => (
               <li key={c.id} className="flex items-center justify-between py-2">
                 <span className="font-semibold">{c.name}{c.subtitle && <span className="ml-2 text-xs font-normal text-muted">{c.subtitle}</span>}</span>
-                <span className="font-display text-base font-bold">
-                  {fmtPrice(c.price)}
-                  {change(c.id)}
+                <span className="flex items-center gap-4">
+                  <span className="text-xs text-muted">{pct(c.id)} timova</span>
+                  <span className="font-display text-base font-bold">
+                    {fmtPrice(c.price)}
+                    {change(c.id)}
+                  </span>
                 </span>
               </li>
             ))}

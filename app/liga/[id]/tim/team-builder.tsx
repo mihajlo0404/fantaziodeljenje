@@ -6,6 +6,7 @@ import { SeatView, avatarColor, initials } from "@/components/seat";
 import type { Player } from "@/lib/data";
 import type { Lineup } from "@/lib/lineup";
 import type { Labels, SceneKind } from "@/lib/themes";
+import { SORT_LABELS, sortPlayers, type PlayerStat, type SortDir, type SortKey } from "@/lib/stats";
 import { saveLineup } from "./actions";
 
 
@@ -28,6 +29,7 @@ export function TeamBuilder({
   available,
   coachLocked,
   lastPoints,
+  stats,
 }: {
   leagueId: string;
   roundId: number | null;
@@ -50,6 +52,7 @@ export function TeamBuilder({
   available: number;
   coachLocked: boolean;
   lastPoints: Record<string, number | "ods.">;
+  stats: Record<string, PlayerStat>;
 }) {
   const readOnly = roundId == null;
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
@@ -63,7 +66,8 @@ export function TeamBuilder({
   const [swap, setSwap] = useState<Slot | null>(null);
   const [tab, setTab] = useState<"student" | "coach">("student");
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<"price" | "points" | "name">("price");
+  const [sort, setSort] = useState<SortKey>("price");
+  const [dir, setDir] = useState<SortDir>("desc");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -155,16 +159,15 @@ export function TeamBuilder({
   }
 
   const full = !starters.includes(null) && !bench.includes(null);
-  const ptsNum = (id: string) => {
-    const v = lastPoints[id];
-    return typeof v === "number" ? v : -Infinity;
-  };
-  const market = players
-    .filter((p) => p.role === tab && (tab === "coach" || !chosen.includes(p.id)))
-    .filter((p) => (p.name + " " + p.subtitle).toLowerCase().includes(query.toLowerCase()))
-    .sort((a, b) =>
-      sort === "name" ? a.name.localeCompare(b.name) : sort === "points" ? ptsNum(b.id) - ptsNum(a.id) : Number(b.price) - Number(a.price),
-    );
+  const market = sortPlayers(
+    players
+      .filter((p) => p.role === tab && (tab === "coach" || !chosen.includes(p.id)))
+      .filter((p) => (p.name + " " + p.subtitle).toLowerCase().includes(query.toLowerCase())),
+    sort,
+    dir,
+    stats,
+    lastPoints,
+  );
 
   const renderSeat = (s: Slot) => {
     const id = get(s);
@@ -310,14 +313,27 @@ export function TeamBuilder({
             />
             <select
               value={sort}
-              onChange={(e) => setSort(e.target.value as typeof sort)}
+              onChange={(e) => {
+                const k = e.target.value as SortKey;
+                setSort(k);
+                setDir(k === "name" ? "asc" : "desc");
+              }}
               className="rounded-lg border border-line bg-background/70 px-2 text-sm"
               aria-label="Sortiranje"
             >
-              <option value="price">Cena</option>
-              <option value="points">Poeni</option>
-              <option value="name">Ime</option>
+              {(Object.keys(SORT_LABELS) as SortKey[]).map((k) => (
+                <option key={k} value={k}>{SORT_LABELS[k]}</option>
+              ))}
             </select>
+            <button
+              type="button"
+              onClick={() => setDir(dir === "asc" ? "desc" : "asc")}
+              className="grid w-10 shrink-0 place-items-center rounded-lg border border-line bg-background/70 text-base font-bold text-accent hover:border-accent"
+              aria-label={dir === "asc" ? "Rastuće – klikni za opadajuće" : "Opadajuće – klikni za rastuće"}
+              title={dir === "asc" ? "Od najmanjeg" : "Od najvećeg"}
+            >
+              {dir === "asc" ? "↑" : "↓"}
+            </button>
           </div>
           <ul className="max-h-[34rem] divide-y divide-line/60 overflow-y-auto">
             {market.map((p) => {
@@ -336,7 +352,8 @@ export function TeamBuilder({
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold">{p.name}</div>
                     <div className="truncate text-xs text-muted">
-                      {p.subtitle ? `${p.subtitle} · ` : ""}posl.: {lastPoints[p.id] ?? "–"}
+                      {p.subtitle ? `${p.subtitle} · ` : ""}posl. {lastPoints[p.id] ?? "–"} · pros. {stats[p.id]?.avg ?? "–"} ·{" "}
+                      {stats[p.id]?.pct != null ? `${stats[p.id]!.pct}% timova` : "–"}
                     </div>
                   </div>
                   <span className={`font-display text-lg font-bold ${cantAfford ? "text-bad" : ""}`}>{Number(p.price).toFixed(2)}</span>

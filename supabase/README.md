@@ -9,8 +9,9 @@ U Supabase → **SQL Editor** pokreni redom (svaki fajl jednom):
 5. `migrations/0005_multi_league.sql` – **više liga** (svako pravi svoju ligu, poziva prijatelje kodom)
 6. `migrations/0006_price_formula.sql` – promena cena po formuli Evroliga Fantazi
 7. `migrations/0007_price_offset.sql` – pomeraj u formuli (cene se više razlikuju)
+8. `migrations/0008_player_stats.sql` – prosek poena i popularnost igrača (za sortiranje)
 
-Ako si 0001–0003 već pokrenuo ranije, pokreni samo **0005**, **0006** pa **0007**. Tvoji postojeći igrači, kola i
+Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007** i **0008** (one koje još nisi). Tvoji postojeći igrači, kola i
 timovi automatski prelaze u ligu „Odeljenje Fantazi“, a ti (admin) postaješ njen vlasnik.
 
 ## Kako radi
