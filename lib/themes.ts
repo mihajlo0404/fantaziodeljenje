@@ -59,8 +59,10 @@ export const LABEL_FIELDS: { key: keyof Labels; title: string }[] = [
 export type ThemeDefaults = {
   points_min: number;
   points_max: number;
+  price_offset: number;
   price_k: number;
   price_divisor: number;
+  coach_price_offset: number;
   coach_price_k: number;
   coach_price_divisor: number;
   budget: number;
@@ -86,16 +88,25 @@ export type Theme = {
  * pa je formula ista, samo skalirana na poene teme.
  */
 export const priceFormula = (r: number) => ({
+  price_offset: 0,
+  coach_price_offset: 0,
   price_k: Number((1.1 * r).toFixed(3)),
   price_divisor: Number((25 * r).toFixed(2)),
   coach_price_k: r,
   coach_price_divisor: Number((40 * r).toFixed(2)),
 });
 
+// Poeni 0–100 (kontrolni i sl.): sa pomerajem 40 cene se više razlikuju –
+// cenu 6 drži ~61 poen, 10 drži 75, 14 drži 89.
 const base: ThemeDefaults = {
   points_min: 0,
   points_max: 100,
-  ...priceFormula(6),
+  price_offset: 40,
+  price_k: 3.5,
+  price_divisor: 80,
+  coach_price_offset: 40,
+  coach_price_k: 3.5,
+  coach_price_divisor: 140,
   budget: 60,
   price_min: 6,
   starters_count: 4,

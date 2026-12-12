@@ -26,6 +26,8 @@ export type League = {
   transfers_per_round: number;
   points_min: number;
   points_max: number;
+  price_offset: number;
+  coach_price_offset: number;
   price_k: number;
   price_divisor: number;
   coach_price_k: number;

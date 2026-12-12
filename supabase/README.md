@@ -8,8 +8,9 @@ U Supabase → **SQL Editor** pokreni redom (svaki fajl jednom):
 4. `migrations/0004_bench_multiplier.sql` – samo ako si 0001 pokrenuo pre nego što je dodat `bench_multiplier`
 5. `migrations/0005_multi_league.sql` – **više liga** (svako pravi svoju ligu, poziva prijatelje kodom)
 6. `migrations/0006_price_formula.sql` – promena cena po formuli Evroliga Fantazi
+7. `migrations/0007_price_offset.sql` – pomeraj u formuli (cene se više razlikuju)
 
-Ako si 0001–0003 već pokrenuo ranije, pokreni samo **0005** pa **0006**. Tvoji postojeći igrači, kola i
+Ako si 0001–0003 već pokrenuo ranije, pokreni samo **0005**, **0006** pa **0007**. Tvoji postojeći igrači, kola i
 timovi automatski prelaze u ligu „Odeljenje Fantazi“, a ti (admin) postaješ njen vlasnik.
 
 ## Kako radi
@@ -37,4 +38,5 @@ Globalni admin (`profiles.is_admin = true`) vidi i može da menja sve lige.
 - igrač: `(poeni − k × cena) / delilac`, zaokruženo na 0.1 – košarka: k = 1.1, delilac = 25
 - trener: `(poeni − kT × cena) / delilacT` – košarka: kT = 1, delilacT = 40
 - odsutan: −0.1 (podesivo), cena ne pada ispod minimalne
-- ostale teme koriste istu formulu skaliranu na svoje poene (kontrolni 0–100: k = 6.6, delilac = 150, trener 6 / 240)
+- poeni 0–100 (učionica…): `(poeni − 40 − 3.5 × cena) / 80`, trener `/ 140` → igrač sa obično X poena vredi (X − 40) ÷ 3.5
+- ostale teme: Evroliga formula skalirana na svoje poene (pomeraj 0)

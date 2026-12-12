@@ -27,6 +27,8 @@ const NUMERIC = [
   "transfers_per_round",
   "points_min",
   "points_max",
+  "price_offset",
+  "coach_price_offset",
   "price_k",
   "price_divisor",
   "coach_price_k",
