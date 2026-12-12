@@ -95,7 +95,7 @@ export function Scene({
                 <div className="mx-auto mt-3 flex max-w-[400px] flex-wrap justify-center gap-x-4 gap-y-5 sm:gap-x-6">{starters}</div>
               </div>
               {coach && (
-                <div className="sideline-coach flex w-44 shrink-0 flex-col items-center rounded-xl px-2 py-3">{coach}</div>
+                <div className="sideline-coach flex min-w-44 shrink-0 flex-col items-center rounded-xl px-2 py-3">{coach}</div>
               )}
             </div>
           </div>
@@ -118,7 +118,7 @@ export function Scene({
       <div className="relative">
         <div className={`head head-${scene} text-base sm:text-lg`}>{header}</div>
 
-        {coach && <div className="mx-auto mt-5 flex w-56 flex-col items-center sm:w-64">{coach}</div>}
+        {coach && <div className="mx-auto mt-5 flex w-fit min-w-56 flex-col items-center sm:min-w-64">{coach}</div>}
 
         <p className="mt-7 text-center"><span className="zone-label">{startersLabel}</span></p>
         {group(starters)}

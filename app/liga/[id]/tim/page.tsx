@@ -3,7 +3,6 @@ import { Card, Flash, Loading, btnCls, btnGhostCls, inputCls } from "@/component
 import { formatDate, fmtPts, getCurrentRound, getLeagueContext, type Player } from "@/lib/data";
 import { toLineup } from "@/lib/lineup";
 import { getPlayerStats } from "@/lib/stats";
-import { PredictionCard } from "./prediction";
 import { TeamBuilder } from "./team-builder";
 import { leaveLeague, renameTeam } from "./actions";
 
@@ -112,20 +111,7 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
       </div>
       <Flash error={sp.greska} ok={sp.ok} />
 
-      {league.prediction_enabled && (
-        <div className="mb-4">
-          <PredictionCard
-            key={round?.id ?? "x"}
-            leagueId={id}
-            roundId={round?.id ?? null}
-            initial={round ? predBy.get(round.id) ?? null : null}
-            min={Number(league.points_min)}
-            max={Number(league.points_max)}
-            multiplier={Number(league.prediction_multiplier)}
-            resultLabel={labels.result}
-          />
-        </div>
-      )}
+
 
       <TeamBuilder
         key={round?.id ?? "zatvoreno"}
@@ -151,6 +137,18 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
         coachLocked={Boolean(prev?.coach) && !isFirstOfTerm}
         lastPoints={lastPoints}
         stats={stats}
+        prediction={
+          league.prediction_enabled
+            ? {
+                leagueId: id,
+                roundId: round?.id ?? null,
+                initial: round ? predBy.get(round.id) ?? null : null,
+                min: Number(league.points_min),
+                max: Number(league.points_max),
+                multiplier: Number(league.prediction_multiplier),
+              }
+            : null
+        }
       />
 
       <div className="mt-6 grid gap-4 sm:grid-cols-2">

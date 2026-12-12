@@ -8,6 +8,7 @@ import type { Lineup } from "@/lib/lineup";
 import type { Labels, SceneKind } from "@/lib/themes";
 import { SORT_LABELS, sortPlayers, type PlayerStat, type SortDir, type SortKey } from "@/lib/stats";
 import { saveLineup } from "./actions";
+import { KatedraPrediction, type PredictionProps } from "./prediction";
 
 
 type Zone = "s" | "b";
@@ -30,6 +31,7 @@ export function TeamBuilder({
   coachLocked,
   lastPoints,
   stats,
+  prediction,
 }: {
   leagueId: string;
   roundId: number | null;
@@ -53,6 +55,7 @@ export function TeamBuilder({
   coachLocked: boolean;
   lastPoints: Record<string, number | "ods.">;
   stats: Record<string, PlayerStat>;
+  prediction?: PredictionProps | null;
 }) {
   const readOnly = roundId == null;
   const byId = useMemo(() => new Map(players.map((p) => [p.id, p])), [players]);
@@ -219,14 +222,22 @@ export function TeamBuilder({
   };
 
   const coachP = coach ? byId.get(coach) ?? null : null;
-  const coachNode = settings.coachEnabled ? (
-    <>
-      <button type="button" disabled={readOnly} onClick={() => goMarket("coach")} className="z-10" aria-label={`Izaberi: ${labels.coach}`}>
-        <SeatView player={coachP} coach emptyLabel={labels.coachSpot} pts={settings.coachMode === "average" ? "prosek" : undefined} />
-      </button>
-      <CoachFurniture scene={scene} />
-    </>
-  ) : undefined;
+  const teacherSeat = settings.coachEnabled ? (
+    <button type="button" disabled={readOnly} onClick={() => goMarket("coach")} className="z-10" aria-label={`Izaberi: ${labels.coach}`}>
+      <SeatView player={coachP} coach emptyLabel={labels.coachSpot} pts={settings.coachMode === "average" ? "prosek" : undefined} />
+    </button>
+  ) : null;
+  // na katedri: procena proseka (i nastavnik, ako je uključen)
+  const coachNode =
+    teacherSeat || prediction ? (
+      <>
+        <div className="flex flex-wrap items-end justify-center gap-4">
+          {prediction && <KatedraPrediction {...prediction} />}
+          {teacherSeat}
+        </div>
+        <CoachFurniture scene={scene} />
+      </>
+    ) : undefined;
 
   return (
     <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">

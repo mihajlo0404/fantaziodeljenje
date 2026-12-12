@@ -11,8 +11,9 @@ U Supabase → **SQL Editor** pokreni redom (svaki fajl jednom):
 7. `migrations/0007_price_offset.sql` – pomeraj u formuli (cene se više razlikuju)
 8. `migrations/0008_player_stats.sql` – prosek poena i popularnost igrača (za sortiranje)
 9. `migrations/0009_predictions.sql` – prognoza proseka
+10. `migrations/0010_katedra_prediction.sql` – učionica bez nastavnika, procena se upisuje na katedri
 
-Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007**, **0008** i **0009** (one koje još nisi). Tvoji postojeći igrači, kola i
+Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007**, **0008**, **0009** i **0010** (one koje još nisi). Tvoji postojeći igrači, kola i
 timovi automatski prelaze u ligu „Odeljenje Fantazi“, a ti (admin) postaješ njen vlasnik.
 
 ## Kako radi
@@ -45,6 +46,6 @@ Globalni admin (`profiles.is_admin = true`) vidi i može da menja sve lige.
 
 ## Prognoza proseka
 
-Pred svako kolo svaki tim upiše koliki će biti prosek kontrolnog (Moj tim → Prognoza proseka).
+Pred svako kolo svaki tim na katedri (Moj tim) upiše koliki će biti prosek kontrolnog.
 Ako je stvarni prosek prisutnih ≥ prognoze, tim dobija prognozu kao poene (× množilac); ako preceni – 0.
 Uključuje se u Upravljanje → Pravila → Bodovanje.

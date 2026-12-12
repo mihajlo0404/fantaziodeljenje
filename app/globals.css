@@ -303,3 +303,13 @@ table {
   color: #fff;
   box-shadow: inset 0 0 0 1px rgb(255 107 0 / 0.45);
 }
+
+/* procena proseka – papir na katedri */
+.prediction-paper {
+  background:
+    linear-gradient(90deg, transparent 18px, rgb(214 31 51 / 0.45) 18px 20px, transparent 20px),
+    repeating-linear-gradient(180deg, transparent 0 21px, rgb(43 89 195 / 0.16) 21px 22px),
+    #fffdf4;
+  box-shadow: 0 2px 0 #e7e1cf, 0 10px 18px rgb(0 0 0 / 0.28), inset 0 0 0 1px rgb(0 0 0 / 0.06);
+  border-top: 4px solid var(--accent);
+}

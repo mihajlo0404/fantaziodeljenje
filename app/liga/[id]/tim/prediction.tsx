@@ -3,24 +3,28 @@
 import { useState, useTransition } from "react";
 import { savePrediction } from "./actions";
 
-/** Prognoza proseka za tekuće kolo: pogodiš ili potceniš → toliko poena, preceniš → 0. */
-export function PredictionCard({
-  leagueId,
-  roundId,
-  initial,
-  min,
-  max,
-  multiplier,
-  resultLabel,
-}: {
+export type PredictionProps = {
   leagueId: string;
   roundId: number | null;
   initial: number | null;
   min: number;
   max: number;
   multiplier: number;
-  resultLabel: string;
-}) {
+};
+
+/** Papir sa procenom na katedri (izgled "dnevnika"). */
+export function PredictionPaper({ children, caption }: { children: React.ReactNode; caption?: React.ReactNode }) {
+  return (
+    <div className="prediction-paper relative w-56 rounded-md px-4 pb-3 pt-2.5 text-[#1b2333] sm:w-64">
+      <p className="text-center font-display text-[11px] font-bold uppercase tracking-[0.25em] text-[#c74400]">Procena proseka</p>
+      {children}
+      {caption && <p className="mt-1.5 text-center text-[11px] leading-tight text-[#1b2333]/70">{caption}</p>}
+    </div>
+  );
+}
+
+/** Upis prognoze na katedri: prosek ≥ prognoze → toliko poena, preceniš → 0. */
+export function KatedraPrediction({ leagueId, roundId, initial, min, max, multiplier }: PredictionProps) {
   const [value, setValue] = useState(initial == null ? "" : String(initial));
   const [saved, setSaved] = useState<number | null>(initial);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -31,58 +35,49 @@ export function PredictionCard({
   const dirty = num !== saved;
 
   function save() {
-    if (roundId == null || invalid) return;
+    if (roundId == null || invalid || !dirty) return;
     setMsg(null);
     startTransition(async () => {
       const res = await savePrediction({ leagueId, roundId, value: num });
       if (res.ok) setSaved(num);
-      setMsg(res.ok ? { ok: true, text: num == null ? "Prognoza obrisana." : "Prognoza sačuvana!" } : { ok: false, text: res.error });
+      setMsg(res.ok ? { ok: true, text: num == null ? "Obrisano" : "Sačuvano ✓" } : { ok: false, text: res.error });
     });
   }
 
+  const caption = invalid ? (
+    <span className="font-semibold text-[#d61f33]">Broj od {min} do {max}</span>
+  ) : msg ? (
+    <span className={`font-semibold ${msg.ok ? "text-[#138a4b]" : "text-[#d61f33]"}`}>{msg.text}</span>
+  ) : roundId == null ? (
+    "Nema otvorenog kola"
+  ) : (
+    <>Manje ili tačno = {multiplier === 1 ? "toliko poena" : `procena × ${multiplier}`} · Više = 0</>
+  );
+
   return (
-    <div className="hero-glow stripe-bg relative overflow-hidden rounded-2xl border border-accent/40 p-4 sm:p-5">
-      <div className="flex flex-wrap items-center gap-4">
-        <div className="min-w-[200px] flex-1">
-          <p className="font-display text-xs font-semibold uppercase tracking-[0.25em] text-accent">Prognoza proseka</p>
-          <p className="mt-1 text-sm text-foreground/85">
-            Koliki će biti prosek ({resultLabel.toLowerCase()})? Ako je prosek <b>veći ili jednak</b> tvojoj prognozi, dobijaš{" "}
-            {multiplier === 1 ? "toliko poena" : `prognoza × ${multiplier} poena`}. Ako preceniš – <b className="text-bad">0</b>.
-          </p>
-        </div>
-        {roundId == null ? (
-          <p className="text-sm text-muted">Nema otvorenog kola.</p>
-        ) : (
-          <div className="flex items-center gap-2">
-            <input
-              inputMode="decimal"
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && save()}
-              placeholder={`${min}–${max}`}
-              aria-label="Prognoza proseka"
-              className={`w-28 rounded-xl border bg-background/80 px-3 py-2 text-center font-display text-2xl font-bold outline-none focus:border-accent ${
-                invalid ? "border-bad" : "border-line"
-              }`}
-            />
-            <button
-              onClick={save}
-              disabled={pending || invalid || !dirty}
-              className="rounded-xl bg-accent px-4 py-3 font-display text-sm font-bold uppercase tracking-wider text-white shadow-lg shadow-accent/30 hover:brightness-110 disabled:opacity-40"
-            >
-              {pending ? "…" : "Sačuvaj"}
-            </button>
-          </div>
-        )}
+    <PredictionPaper caption={caption}>
+      <div className="mt-1 flex items-center gap-2">
+        <input
+          inputMode="decimal"
+          value={value}
+          disabled={roundId == null}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && save()}
+          placeholder="?"
+          aria-label="Procena proseka"
+          className={`min-w-0 flex-1 border-b-2 bg-transparent text-center font-display text-3xl font-extrabold text-[#1b2333] outline-none placeholder:text-[#1b2333]/30 ${
+            invalid ? "border-[#d61f33]" : "border-[#1b2333]/30 focus:border-[#ff6b00]"
+          }`}
+        />
+        <button
+          type="button"
+          onClick={save}
+          disabled={pending || invalid || !dirty || roundId == null}
+          className="shrink-0 rounded-md bg-[#ff6b00] px-3 py-2 font-display text-xs font-bold uppercase tracking-wider text-white shadow hover:brightness-110 disabled:opacity-35"
+        >
+          {pending ? "…" : "Upiši"}
+        </button>
       </div>
-      {(msg || invalid) && (
-        <p className={`mt-2 text-sm ${invalid || !msg?.ok ? "text-bad" : "text-good"}`}>
-          {invalid ? `Unesi broj između ${min} i ${max}.` : msg?.text}
-        </p>
-      )}
-      {!msg && !invalid && saved != null && !dirty && roundId != null && (
-        <p className="mt-2 text-xs text-muted">Tvoja prognoza za ovo kolo: <b className="text-accent-2">{saved}</b> – možeš je menjati do roka.</p>
-      )}
-    </div>
+    </PredictionPaper>
   );
 }

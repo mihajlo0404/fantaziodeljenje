@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { CoachFurniture, Scene } from "@/components/scene";
+import { PredictionPaper } from "../../tim/prediction";
 import { SeatView } from "@/components/seat";
 import { Card, Loading } from "@/components/ui";
 import { fmtPts, getLeagueContext, type Player } from "@/lib/data";
@@ -43,8 +44,11 @@ async function OtherTeam({ params, searchParams }: PageProps<"/liga/[id]/timovi/
   const [{ data: players }, { data: results }, { data: score }] = await Promise.all([
     supabase.from("players").select("*").in("id", ids),
     supabase.from("round_results").select("player_id, points, absent").eq("round_id", selId),
-    supabase.from("team_round_scores").select("points").eq("team_id", teamId).eq("round_id", selId).maybeSingle(),
+    supabase.from("team_round_scores").select("points, prediction_points").eq("team_id", teamId).eq("round_id", selId).maybeSingle(),
   ]);
+  const { data: pred } = league.prediction_enabled
+    ? await supabase.from("predictions").select("value").eq("team_id", teamId).eq("round_id", selId).maybeSingle()
+    : { data: null };
   const byId = new Map(((players ?? []) as Player[]).map((p) => [p.id, p]));
   const res = new Map((results ?? []).map((r) => [r.player_id, r]));
   const pts = (pid: string) => {
@@ -85,9 +89,20 @@ async function OtherTeam({ params, searchParams }: PageProps<"/liga/[id]/timovi/
         accent={league.accent}
         header={`${sel.number}. ${labels.round.toLowerCase()} · ${sel.name}`}
         coach={
-          league.coach_enabled && lineup.coach ? (
+          (league.coach_enabled && lineup.coach) || league.prediction_enabled ? (
             <>
-              <SeatView player={byId.get(lineup.coach) ?? null} coach pts={league.coach_points_mode === "average" ? "prosek" : pts(lineup.coach)} />
+              <div className="flex flex-wrap items-end justify-center gap-4">
+                {league.prediction_enabled && (
+                  <PredictionPaper
+                    caption={score ? (Number(score.prediction_points) > 0 ? `+${fmtPts(score.prediction_points)} poena` : "0 poena") : "čeka se obračun"}
+                  >
+                    <p className="mt-1 text-center font-display text-3xl font-extrabold">{pred ? fmtPts(pred.value) : "–"}</p>
+                  </PredictionPaper>
+                )}
+                {league.coach_enabled && lineup.coach && (
+                  <SeatView player={byId.get(lineup.coach) ?? null} coach pts={league.coach_points_mode === "average" ? "prosek" : pts(lineup.coach)} />
+                )}
+              </div>
               <CoachFurniture scene={scene} />
             </>
           ) : undefined

@@ -65,7 +65,10 @@ export function CreateLeagueForm() {
           <div className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
             <p><span className="text-muted">Scena:</span> {SCENE_NAMES[theme.scene]}</p>
             <p><span className="text-muted">Igrači:</span> {theme.labels.players}</p>
-            <p><span className="text-muted">Trener:</span> {theme.labels.coach} ({theme.labels.coachSpot.toLowerCase()})</p>
+            <p>
+              <span className="text-muted">{d.coach_enabled ? "Trener:" : `${theme.labels.coachSpot}:`}</span>{" "}
+              {d.coach_enabled ? `${theme.labels.coach} (${theme.labels.coachSpot.toLowerCase()})` : "procena proseka"}
+            </p>
             <p><span className="text-muted">Tim:</span> {d.starters_count} – {theme.labels.starters.toLowerCase()}, {d.bench_count} – {theme.labels.bench.toLowerCase()}</p>
             <p><span className="text-muted">Boduje se:</span> {theme.labels.result} ({d.points_min} do {d.points_max})</p>
             <p><span className="text-muted">Budžet:</span> {d.budget} kredita</p>
