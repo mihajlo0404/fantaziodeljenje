@@ -3,6 +3,8 @@ import { Card, Flash, Loading, btnCls, btnGhostCls, inputCls } from "@/component
 import { requireLeagueAdmin } from "@/lib/data";
 import { applyThemeDefaults, deleteLeague, updateLeague } from "./actions";
 
+const fmt = (n: number) => String(Math.round(n * 10) / 10);
+
 type Field = { key: string; label: string; hint?: string; step: string };
 
 async function Settings({ params, searchParams }: PageProps<"/liga/[id]/upravljanje">) {
@@ -22,9 +24,16 @@ async function Settings({ params, searchParams }: PageProps<"/liga/[id]/upravlja
     { key: "captain_multiplier", label: "Kapiten ×", hint: "2 = duplo", step: "0.01" },
     { key: "bench_multiplier", label: `${labels.bench} ×`, hint: "0.5 = pola poena, 0 = ništa", step: "0.01" },
   ];
+  const hold = Number(l.price_k) * 10;
+  const change = (pts: number) => {
+    const d = Math.floor(((pts - hold) / Number(l.price_divisor)) * 10 + 0.5) / 10;
+    return `${d > 0 ? "+" : ""}${d.toFixed(1)}`;
+  };
   const prices: Field[] = [
-    { key: "price_baseline", label: "Granica za cenu", hint: "iznad raste, ispod pada", step: "0.1" },
-    { key: "price_step", label: "Krediti po poenu", hint: "30 poena iznad × 0.01 = +0.30", step: "0.001" },
+    { key: "price_k", label: `${labels.player}: k`, hint: "da zadrži cenu treba k × cena poena", step: "0.001" },
+    { key: "price_divisor", label: `${labels.player}: delilac`, hint: "veći = sporije menjanje cene", step: "0.01" },
+    { key: "coach_price_k", label: `${labels.coach}: k`, step: "0.001" },
+    { key: "coach_price_divisor", label: `${labels.coach}: delilac`, step: "0.01" },
     { key: "absent_price_change", label: `Cena kad je „${labels.absent.toLowerCase()}“`, hint: "npr. -0.1", step: "0.01" },
     { key: "price_min", label: "Minimalna cena", step: "0.01" },
   ];
@@ -82,7 +91,9 @@ async function Settings({ params, searchParams }: PageProps<"/liga/[id]/upravlja
         <Card title="Cene posle kola">
           {fields(prices)}
           <p className="mt-3 text-xs text-muted">
-            Promena cene = (poeni − granica) × krediti po poenu. Kad igrač poskupi, menadžeri koji ga imaju dobijaju više kredita.
+            Kao u Evroliga Fantazi: promena = (poeni − k × cena) ÷ delilac, zaokruženo na 0.1. Košarka (indeks korisnosti):
+            igrač k = 1.1, delilac 25; trener k = 1, delilac 40. Primer za cenu 10: sa {fmt(hold)} poena cena ostaje ista, sa{" "}
+            {fmt(hold * 1.5)} poena {change(hold * 1.5)}, sa 0 poena {change(0)}. Kad igrač poskupi, menadžeri koji ga imaju dobijaju više kredita.
           </p>
         </Card>
 
