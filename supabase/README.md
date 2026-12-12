@@ -12,8 +12,9 @@ U Supabase → **SQL Editor** pokreni redom (svaki fajl jednom):
 8. `migrations/0008_player_stats.sql` – prosek poena i popularnost igrača (za sortiranje)
 9. `migrations/0009_predictions.sql` – prognoza proseka
 10. `migrations/0010_katedra_prediction.sql` – učionica bez nastavnika, procena se upisuje na katedri
+11. `migrations/0011_external_fantasies.sql` – stranica „Sve fantazi“ (FPL, NBA, Evroliga, F1, UCL)
 
-Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007**, **0008**, **0009** i **0010** (one koje još nisi). Tvoji postojeći igrači, kola i
+Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007**, **0008**, **0009**, **0010** i **0011** (one koje još nisi). Tvoji postojeći igrači, kola i
 timovi automatski prelaze u ligu „Odeljenje Fantazi“, a ti (admin) postaješ njen vlasnik.
 
 ## Kako radi

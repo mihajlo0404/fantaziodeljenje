@@ -56,6 +56,7 @@ async function Dashboard() {
           <div className="mt-6 flex flex-wrap gap-3">
             <Link href="/lige/nova" className={`${btnCls} px-6 py-3 text-lg`}>+ Napravi ligu</Link>
             <Link href="/pridruzi" className={`${btnGhostCls} px-6 py-3 text-lg`}>Uđi kodom</Link>
+            <Link href="/fantazi" className={`${btnGhostCls} px-6 py-3 text-lg`}>Sve moje fantazi →</Link>
           </div>
         </div>
       </section>

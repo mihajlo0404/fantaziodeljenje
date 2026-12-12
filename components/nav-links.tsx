@@ -7,6 +7,7 @@ const LINKS = [
   { href: "/", label: "Moje lige", match: (p: string) => p === "/" || p.startsWith("/liga/") },
   { href: "/lige/nova", label: "Nova liga", match: (p: string) => p.startsWith("/lige/nova") },
   { href: "/pridruzi", label: "Pridruži se", match: (p: string) => p.startsWith("/pridruzi") },
+  { href: "/fantazi", label: "Sve fantazi", match: (p: string) => p.startsWith("/fantazi") },
 ];
 
 export function NavLinks() {
