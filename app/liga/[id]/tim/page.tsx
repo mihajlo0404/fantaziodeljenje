@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Card, Flash, Loading, btnCls, btnGhostCls, inputCls } from "@/components/ui";
-import { formatDate, fmtPts, getCurrentRound, getLeagueContext, type Player } from "@/lib/data";
+import { formKey, formatDate, fmtPts, getCurrentRound, getLeagueContext, type Player } from "@/lib/data";
 import { toLineup } from "@/lib/lineup";
 import { getPlayerStats } from "@/lib/stats";
 import { TeamBuilder } from "./team-builder";
@@ -114,8 +114,8 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
 
 
       <TeamBuilder
-        // novo stanje kad se promeni kolo ili sastav tima (stranica se čuva skrivena između navigacija)
-        key={`${round?.id ?? "zatvoreno"}-${league.starters_count}-${league.bench_count}-${league.coach_enabled}-${league.prediction_enabled}`}
+        // novo stanje kad se promeni kolo ili bilo koje pravilo lige (stranica se čuva skrivena između navigacija)
+        key={formKey(round?.id ?? "zatvoreno", league, available)}
         leagueId={id}
         roundId={round?.id ?? null}
         boardText={round ? `${round.number}. ${labels.round.toLowerCase()} · ${round.name}` : "Nema otvorenog kola"}
