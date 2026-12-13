@@ -47,14 +47,9 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
   const latest = numbers.length ? toLineup(byRound.get(numbers[0])!) : null;
 
   const allPlayers = (players ?? []) as Player[];
-  const priceOf = new Map(allPlayers.map((p) => [p.id, Number(p.price)]));
 
-  // raspoloživi krediti = banka + trenutna vrednost tima koji se "prodaje"
-  const base = saved ?? prev;
-  const available =
-    team.bank == null || !base
-      ? Number(league.budget)
-      : Number(team.bank) + [...base.starters, ...base.bench, base.coach].reduce((s, pid) => s + (pid ? priceOf.get(pid) ?? 0 : 0), 0);
+  // krediti = budžet − vrednost tima (po trenutnim cenama); TeamBuilder oduzima vrednost tima
+  const available = Number(league.budget);
 
   let isFirstOfTerm = true;
   if (round) {
