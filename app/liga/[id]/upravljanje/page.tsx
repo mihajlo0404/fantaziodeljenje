@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { Card, Flash, Loading, btnCls, btnGhostCls, inputCls } from "@/components/ui";
-import { requireLeagueAdmin } from "@/lib/data";
-import { applyThemeDefaults, deleteLeague, updateLeague } from "./actions";
-
-const fmt = (n: number) => String(Math.round(n * 10) / 10);
+import { RulesExplainer } from "@/components/rules-explainer";
+import { leagueRules, requireLeagueAdmin } from "@/lib/data";
+import { FP_TYPICAL, rawFor } from "@/lib/scoring";
+import { applyThemeDefaults, autoSetupRules, deleteLeague, updateLeague } from "./actions";
 
 type Field = { key: string; label: string; hint?: string; step: string };
 
@@ -24,17 +24,17 @@ async function Settings({ params, searchParams }: PageProps<"/liga/[id]/upravlja
     { key: "captain_multiplier", label: "Kapiten ×", hint: "2 = duplo", step: "0.01" },
     { key: "bench_multiplier", label: `${labels.bench} ×`, hint: "0.5 = pola poena, 0 = ništa", step: "0.01" },
   ];
-  const off = Number(l.price_offset);
-  const hold = off + Number(l.price_k) * 10;
-  const max = Number(l.points_max);
-  const change = (pts: number) => {
-    const d = Math.floor(((pts - hold) / Number(l.price_divisor)) * 10 + 0.5) / 10;
-    return `${d > 0 ? "+" : ""}${d.toFixed(1)}`;
-  };
+  const rules = leagueRules(league);
+  const typical = Math.min(rules.points_max - 0.1, Math.max(rules.points_min + 0.1, rawFor(FP_TYPICAL, rules)));
+  const fpFields: Field[] = [
+    { key: "fp_min", label: "FP za najgori rezultat", hint: "Evroliga: oko −5 (može u minus)", step: "0.1" },
+    { key: "fp_max", label: "FP za najbolji rezultat", hint: "Evroliga: oko 30", step: "0.1" },
+    { key: "fp_curve", label: "Kriva", hint: "1 = ravno, veće = vrh se više isplati", step: "0.01" },
+  ];
   const prices: Field[] = [
-    { key: "price_offset", label: `${labels.player}: pomeraj`, hint: "veći = cene se više razlikuju", step: "0.01" },
-    { key: "price_k", label: `${labels.player}: k`, hint: "cenu drži pomeraj + k × cena", step: "0.001" },
-    { key: "price_divisor", label: `${labels.player}: delilac`, hint: "veći = sporije menjanje cene", step: "0.01" },
+    { key: "price_offset", label: `${labels.player}: pomeraj`, hint: "Evroliga: 0", step: "0.01" },
+    { key: "price_k", label: `${labels.player}: k`, hint: "cenu drži k × cena FP (Evroliga 1.1)", step: "0.001" },
+    { key: "price_divisor", label: `${labels.player}: delilac`, hint: "veći = sporije menjanje (Evroliga 25)", step: "0.01" },
     { key: "absent_price_change", label: `Cena kad je „${labels.absent.toLowerCase()}“`, hint: "npr. -0.1", step: "0.01" },
     { key: "coach_price_offset", label: `${labels.coach}: pomeraj`, step: "0.01" },
     { key: "coach_price_k", label: `${labels.coach}: k`, step: "0.001" },
@@ -99,26 +99,64 @@ async function Settings({ params, searchParams }: PageProps<"/liga/[id]/upravlja
               name="prediction_enabled"
               checked={league.prediction_enabled}
               title="Prognoza proseka"
-              hint="Pred svako kolo tim proceni prosek. Ako je prognoza ≤ stvarnog proseka, dobija toliko poena; ako preceni – 0."
+              hint="Pred svako kolo tim proceni prosek. Što bliže (a ne iznad), to više poena; ako preceni – 0."
             />
-            <label className="block text-sm">
-              <span className="font-medium">Prognoza ×</span>
-              <input name="prediction_multiplier" type="number" step="0.01" min="0" max="10" defaultValue={Number(league.prediction_multiplier)} required className={`${inputCls} mt-1`} />
-              <span className="mt-1 block text-xs text-muted">1 = prognoza 70 donosi 70 poena, 0.5 = 35</span>
-            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-sm">
+                <span className="font-medium">Katedra: najviše</span>
+                <input name="prediction_max" type="number" step="0.1" min="0" defaultValue={rules.prediction_max} required className={`${inputCls} mt-1`} />
+                <span className="mt-1 block text-xs text-muted">poena za tačnu procenu (20–25)</span>
+              </label>
+              <label className="block text-sm">
+                <span className="font-medium">Katedra: prozor</span>
+                <input name="prediction_window" type="number" step="0.01" min="0.01" defaultValue={rules.prediction_window} required className={`${inputCls} mt-1`} />
+                <span className="mt-1 block text-xs text-muted">toliko ispod proseka = 0 poena</span>
+              </label>
+            </div>
           </div>
         </Card>
-        <Card title="Cene posle kola">
-          {fields(prices)}
-          <p className="mt-3 text-xs text-muted">
-            Promena = (poeni − pomeraj − k × cena) ÷ delilac, zaokruženo na 0.1. Evroliga (košarka): pomeraj 0, k = 1.1, delilac 25;
-            trener k = 1, delilac 40. Primer za cenu 10: sa {fmt(hold)} poena cena ostaje ista, sa {fmt(max)} poena {change(max)}, sa{" "}
-            {fmt(Number(l.points_min))} poena {change(Number(l.points_min))}. Igrač koji obično ima X poena vredi oko (X − pomeraj) ÷ k.
+        <Card title="Fantazi poeni i cene">
+          <p className="mb-3 text-sm text-muted">
+            Rezultat se pretvara u fantazi poene (FP): FP = najgori + (najbolji − najgori) × x<sup>kriva</sup>, gde je x deo raspona (0–1).
+            Posle kola cena se menja za (FP − pomeraj − k × cena) ÷ delilac, zaokruženo na 0.1.
           </p>
+          {fields(fpFields)}
+          <div className="mt-4">{fields(prices)}</div>
         </Card>
 
-        <button className={`${btnCls} w-full sm:w-auto`}>Sačuvaj pravila</button>
+        <button className={`${btnCls} w-full sm:w-auto`} data-tip="Čuva sva polja iznad">Sačuvaj pravila</button>
       </form>
+
+      <Card title="Kako se boduje – primeri">
+        <RulesExplainer rules={rules} showPrediction={league.prediction_enabled} />
+      </Card>
+
+      <Card title="Neka sajt sam podesi">
+        <form action={autoSetupRules} className="space-y-3">
+          <input type="hidden" name="league_id" value={id} />
+          <p className="text-sm text-muted">
+            Upiši raspon rezultata i koliko je obično – sajt računa krivu fantazi poena (−5 do 30), cene po Evroliga formuli
+            (1.1 × cena, delilac 25, najmanje 4) i katedru (najviše 25 poena).
+          </p>
+          <div className="grid gap-3 sm:grid-cols-4">
+            <label className="block text-sm">
+              <span className="font-medium">Najmanje</span>
+              <input name="points_min" type="number" step="0.1" defaultValue={rules.points_min} required className={`${inputCls} mt-1`} />
+            </label>
+            <label className="block text-sm">
+              <span className="font-medium">Najviše</span>
+              <input name="points_max" type="number" step="0.1" defaultValue={rules.points_max} required className={`${inputCls} mt-1`} />
+            </label>
+            <label className="block text-sm">
+              <span className="font-medium">Obično</span>
+              <input name="typical" type="number" step="0.1" defaultValue={Math.round(typical * 10) / 10} required className={`${inputCls} mt-1`} />
+            </label>
+            <div className="flex items-end">
+              <button className={`${btnCls} w-full`} data-tip="Prepisuje FP, cene i katedru">Podesi automatski</button>
+            </div>
+          </div>
+        </form>
+      </Card>
 
       <Card title="Brzo podešavanje">
         <form action={applyThemeDefaults} className="flex flex-wrap items-center gap-3">

@@ -22,7 +22,7 @@ async function Players({ params, searchParams }: PageProps<"/liga/[id]/igraci">)
   const roundIds = scored.map((r) => r.id);
   const [{ data: results }, { data: prices }] = roundIds.length
     ? await Promise.all([
-        supabase.from("round_results").select("round_id, player_id, points, absent").in("round_id", roundIds),
+        supabase.from("round_results").select("round_id, player_id, points, fp, absent").in("round_id", roundIds),
         supabase.from("player_prices").select("player_id, round_id, price_before, price_after").in("round_id", roundIds),
       ])
     : [{ data: [] }, { data: [] }];
@@ -30,14 +30,14 @@ async function Players({ params, searchParams }: PageProps<"/liga/[id]/igraci">)
   const last = scored.at(-1);
   const res = new Map((results ?? []).map((r) => [`${r.round_id}:${r.player_id}`, r]));
   const totals = new Map<string, number>();
-  for (const r of results ?? []) totals.set(r.player_id, (totals.get(r.player_id) ?? 0) + Number(r.points));
+  for (const r of results ?? []) totals.set(r.player_id, (totals.get(r.player_id) ?? 0) + Number(r.fp ?? r.points));
   const lastChange = new Map(
     (prices ?? []).filter((p) => p.round_id === last?.id).map((p) => [p.player_id, Number(p.price_after) - Number(p.price_before)]),
   );
 
   const all = (players ?? []) as Player[];
   const lastPts: Record<string, number> = {};
-  for (const r of results ?? []) if (r.round_id === last?.id && !r.absent) lastPts[r.player_id] = Number(r.points);
+  for (const r of results ?? []) if (r.round_id === last?.id && !r.absent) lastPts[r.player_id] = Number(r.fp ?? r.points);
   const students = sortPlayers(all.filter((p) => p.role === "student"), sort, dir, stats, lastPts);
 
   // klik na zaglavlje: isti ključ → obrni smer, novi ključ → podrazumevani smer
@@ -123,8 +123,8 @@ async function Players({ params, searchParams }: PageProps<"/liga/[id]/igraci">)
                     {scored.map((r) => {
                       const x = res.get(`${r.id}:${p.id}`);
                       return (
-                        <td key={r.id} className="px-2 py-2 text-right">
-                          {!x ? "–" : x.absent ? <span className="text-muted">ods.</span> : fmtPts(x.points)}
+                        <td key={r.id} className="px-2 py-2 text-right" title={x && !x.absent ? `rezultat ${fmtPts(x.points)} → ${fmtPts(x.fp ?? x.points)} FP` : undefined}>
+                          {!x ? "–" : x.absent ? <span className="text-muted">ods.</span> : fmtPts(x.fp ?? x.points)}
                         </td>
                       );
                     })}

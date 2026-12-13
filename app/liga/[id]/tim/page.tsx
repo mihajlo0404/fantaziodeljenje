@@ -71,10 +71,10 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
 
   const lastId = lastScored?.[0]?.id;
   const { data: lastResults } = lastId
-    ? await supabase.from("round_results").select("player_id, points, absent").eq("round_id", lastId)
+    ? await supabase.from("round_results").select("player_id, points, fp, absent").eq("round_id", lastId)
     : { data: [] };
   const lastPoints: Record<string, number | "ods."> = {};
-  for (const r of lastResults ?? []) lastPoints[r.player_id] = r.absent ? "ods." : Number(r.points);
+  for (const r of lastResults ?? []) lastPoints[r.player_id] = r.absent ? "ods." : Number(r.fp ?? r.points);
 
   type ScoreRow = { round_id: number; points: number; prediction_points: number; rounds: { number: number; name: string } };
   const history = ((scores ?? []) as unknown as ScoreRow[]).sort((a, b) => a.rounds.number - b.rounds.number);
@@ -114,7 +114,8 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
 
 
       <TeamBuilder
-        key={round?.id ?? "zatvoreno"}
+        // novo stanje kad se promeni kolo ili sastav tima (stranica se čuva skrivena između navigacija)
+        key={`${round?.id ?? "zatvoreno"}-${league.starters_count}-${league.bench_count}-${league.coach_enabled}-${league.prediction_enabled}`}
         leagueId={id}
         roundId={round?.id ?? null}
         boardText={round ? `${round.number}. ${labels.round.toLowerCase()} · ${round.name}` : "Nema otvorenog kola"}
@@ -145,7 +146,8 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
                 initial: round ? predBy.get(round.id) ?? null : null,
                 min: Number(league.points_min),
                 max: Number(league.points_max),
-                multiplier: Number(league.prediction_multiplier),
+                maxPoints: Number(league.prediction_max),
+                window: Number(league.prediction_window),
               }
             : null
         }

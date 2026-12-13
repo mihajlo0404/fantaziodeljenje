@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Card, Flash, Loading, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { requireLeagueAdmin, type Player } from "@/lib/data";
-import { bulkCreatePlayers, createPlayer, deletePlayer, updatePlayer } from "../actions";
+import { bulkCreatePlayers, createPlayer, deletePlayer, suggestPrices, updatePlayer } from "../actions";
 
 function PlayerRow({ p, leagueId }: { p: Player; leagueId: string }) {
   return (
@@ -86,6 +86,17 @@ async function PlayersAdmin({ params, searchParams }: PageProps<"/liga/[id]/upra
           </form>
         </Card>
       </div>
+
+      <Card title="Cene iz proseka">
+        <form action={suggestPrices} className="flex flex-wrap items-center gap-3">
+          <input type="hidden" name="league_id" value={id} />
+          <p className="flex-1 text-sm text-muted">
+            Sajt postavlja cenu svakom igraču iz njegovog proseka rezultata: fantazi poeni ÷ {Number(league.price_k)}, od 4 do 16 kredita.
+            Igrači bez rezultata ostaju na svojoj ceni.
+          </p>
+          <button className={btnGhostCls} data-tip="Prepisuje cene igrača koji imaju rezultate">Predloži cene</button>
+        </form>
+      </Card>
 
       <Card title={`${labels.players} (${students.length})`}>
         {students.length === 0 ? (

@@ -43,7 +43,7 @@ async function OtherTeam({ params, searchParams }: PageProps<"/liga/[id]/timovi/
   const ids = [...lineup.starters, ...lineup.bench, ...(lineup.coach ? [lineup.coach] : [])];
   const [{ data: players }, { data: results }, { data: score }] = await Promise.all([
     supabase.from("players").select("*").in("id", ids),
-    supabase.from("round_results").select("player_id, points, absent").eq("round_id", selId),
+    supabase.from("round_results").select("player_id, points, fp, absent").eq("round_id", selId),
     supabase.from("team_round_scores").select("points, prediction_points").eq("team_id", teamId).eq("round_id", selId).maybeSingle(),
   ]);
   const { data: pred } = league.prediction_enabled
@@ -53,7 +53,7 @@ async function OtherTeam({ params, searchParams }: PageProps<"/liga/[id]/timovi/
   const res = new Map((results ?? []).map((r) => [r.player_id, r]));
   const pts = (pid: string) => {
     const r = res.get(pid);
-    return r ? (r.absent ? "ods." : fmtPts(r.points) + " pt") : null;
+    return r ? (r.absent ? "ods." : fmtPts(r.fp ?? r.points) + " pt") : null;
   };
 
   return (

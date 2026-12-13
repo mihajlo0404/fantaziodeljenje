@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { LABEL_FIELDS, SCENES, getTheme } from "@/lib/themes";
+import { autoRules, suggestPrice } from "@/lib/scoring";
+import { leagueRules, type League } from "@/lib/data";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const num = (fd: FormData, k: string) => Number(str(fd, k).replace(",", "."));
@@ -24,7 +26,11 @@ const NUMERIC = [
   "budget",
   "captain_multiplier",
   "bench_multiplier",
-  "prediction_multiplier",
+  "prediction_max",
+  "prediction_window",
+  "fp_min",
+  "fp_max",
+  "fp_curve",
   "transfers_per_round",
   "points_min",
   "points_max",
@@ -85,6 +91,50 @@ export async function applyThemeDefaults(fd: FormData) {
   const theme = getTheme(str(fd, "theme"));
   const { error } = await supabase.from("leagues").update({ ...theme.defaults }).eq("id", lid(fd));
   finish(fd, "/upravljanje", error, `Pravila postavljena na podrazumevana za temu „${theme.name}“`);
+}
+
+/** Sajt sam smišlja pravila (fantazi poeni, cene, katedra) iz raspona rezultata. */
+export async function autoSetupRules(fd: FormData) {
+  const min = num(fd, "points_min");
+  const max = num(fd, "points_max");
+  const typical = num(fd, "typical");
+  if (![min, max].every(Number.isFinite) || max <= min) finish(fd, "/upravljanje", { message: "Najviše poena mora biti veće od najmanje" });
+  if (!Number.isFinite(typical) || typical <= min || typical >= max) {
+    finish(fd, "/upravljanje", { message: "Uobičajen rezultat mora biti između najmanjeg i najvećeg" });
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.from("leagues").update(autoRules(min, max, typical)).eq("id", lid(fd));
+  finish(fd, "/upravljanje", error, "Pravila su automatski podešena – pogledaj objašnjenje ispod");
+}
+
+/** Cena svakog igrača iz njegovog proseka rezultata (FP ÷ 1.1, između 4 i 16). Igrači bez rezultata ostaju isti. */
+export async function suggestPrices(fd: FormData) {
+  const supabase = await createClient();
+  const { data: league } = await supabase.from("leagues").select("*").eq("id", lid(fd)).single();
+  if (!league) finish(fd, "/upravljanje/igraci", { message: "Liga ne postoji" });
+  const { data: rows } = await supabase
+    .from("round_results")
+    .select("player_id, points, absent, rounds!inner(league_id)")
+    .eq("rounds.league_id", lid(fd))
+    .eq("absent", false);
+  const acc = new Map<string, { s: number; n: number }>();
+  for (const r of rows ?? []) {
+    const a = acc.get(r.player_id) ?? { s: 0, n: 0 };
+    acc.set(r.player_id, { s: a.s + Number(r.points), n: a.n + 1 });
+  }
+  const rules = leagueRules(league as League);
+  let n = 0;
+  for (const [pid, a] of acc) {
+    const { error } = await supabase
+      .from("players")
+      .update({ price: suggestPrice(a.s / a.n, rules) })
+      .eq("id", pid)
+      .eq("league_id", lid(fd))
+      .eq("role", "student");
+    if (error) finish(fd, "/upravljanje/igraci", error);
+    n++;
+  }
+  finish(fd, "/upravljanje/igraci", null, n ? `Nove cene za ${n} igrača (iz proseka rezultata)` : "Još nema unetih rezultata – cene nisu menjane");
 }
 
 export async function newInviteCode(fd: FormData) {

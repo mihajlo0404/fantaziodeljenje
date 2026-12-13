@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
-import { SCENE_NAMES, THEMES } from "@/lib/themes";
+import { RulesExplainer } from "@/components/rules-explainer";
+import { autoRules, defaultTypical } from "@/lib/scoring";
+import { SCENE_NAMES, THEMES, type Theme } from "@/lib/themes";
 import { createLeague } from "../actions";
 
 const ACCENTS = ["#ff6b00", "#ffae1a", "#e11d48", "#7c3aed", "#2563eb", "#0d9488", "#16a34a"];
@@ -70,11 +72,13 @@ export function CreateLeagueForm() {
               {d.coach_enabled ? `${theme.labels.coach} (${theme.labels.coachSpot.toLowerCase()})` : "procena proseka"}
             </p>
             <p><span className="text-muted">Tim:</span> {d.starters_count} – {theme.labels.starters.toLowerCase()}, {d.bench_count} – {theme.labels.bench.toLowerCase()}</p>
-            <p><span className="text-muted">Boduje se:</span> {theme.labels.result} ({d.points_min} do {d.points_max})</p>
+            <p><span className="text-muted">Boduje se:</span> {theme.labels.result}</p>
             <p><span className="text-muted">Budžet:</span> {d.budget} kredita</p>
           </div>
           <p className="mt-2 text-xs text-muted">Nazive, scenu i sva pravila menjaš kasnije u „Upravljanje“.</p>
         </div>
+
+        <ScoringSetup key={theme.id} theme={theme} />
       </section>
 
       <section className="space-y-4">
@@ -125,5 +129,57 @@ export function CreateLeagueForm() {
         <Submit />
       </section>
     </form>
+  );
+}
+
+/** Raspon rezultata → sajt sam smišlja fantazi poene, cene i katedru (uživo objašnjenje). */
+function ScoringSetup({ theme }: { theme: Theme }) {
+  const d = theme.defaults;
+  const identity = d.fp_curve === 1 && d.fp_min === d.points_min && d.fp_max === d.points_max;
+  const [min, setMin] = useState(String(d.points_min));
+  const [max, setMax] = useState(String(d.points_max));
+  const [typical, setTypical] = useState(String(defaultTypical(d.points_min, d.points_max)));
+  const lo = Number(min.replace(",", "."));
+  const hi = Number(max.replace(",", "."));
+  const ty = Number(typical.replace(",", "."));
+  const ok = Number.isFinite(lo) && Number.isFinite(hi) && hi > lo && Number.isFinite(ty) && ty > lo && ty < hi;
+  const rules = ok
+    ? identity
+      ? { ...autoRules(lo, hi, ty), fp_min: lo, fp_max: hi, fp_curve: 1 }
+      : autoRules(lo, hi, ty)
+    : null;
+
+  return (
+    <div className="mt-4 rounded-2xl border border-line bg-surface/70 p-4">
+      <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-accent">Bodovanje – sajt sam računa pravila</p>
+      <p className="mt-1 text-sm text-muted">
+        Upiši u kom rasponu će biti rezultati koje unosiš ({theme.labels.result.toLowerCase()}) i koliki je obično rezultat.
+        Sajt to pretvara u fantazi poene od −5 do 30 i cene od 4 do ~16 kredita, kao u Evroliga Fantazi.
+      </p>
+      <input type="hidden" name="points_min" value={min} />
+      <input type="hidden" name="points_max" value={max} />
+      <input type="hidden" name="typical" value={typical} />
+      <div className="mt-3 grid grid-cols-3 gap-3">
+        <label className="block text-sm">
+          <span className="font-medium">Najmanje</span>
+          <input value={min} onChange={(e) => setMin(e.target.value)} inputMode="decimal" className={`${input} mt-1`} />
+        </label>
+        <label className="block text-sm">
+          <span className="font-medium">Najviše</span>
+          <input value={max} onChange={(e) => setMax(e.target.value)} inputMode="decimal" className={`${input} mt-1`} />
+        </label>
+        <label className="block text-sm" title="Koliko obično ima prosečan igrač – taj rezultat drži cenu 10">
+          <span className="font-medium">Obično</span>
+          <input value={typical} onChange={(e) => setTypical(e.target.value)} inputMode="decimal" className={`${input} mt-1`} />
+        </label>
+      </div>
+      <div className="mt-4">
+        {rules ? (
+          <RulesExplainer rules={rules} showPrediction={d.prediction_enabled} />
+        ) : (
+          <p className="text-sm text-bad">Mora važiti: najmanje &lt; obično &lt; najviše.</p>
+        )}
+      </div>
+    </div>
   );
 }

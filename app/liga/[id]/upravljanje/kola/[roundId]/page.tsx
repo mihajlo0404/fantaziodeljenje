@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Card, Flash, Loading, btnCls, inputCls } from "@/components/ui";
-import { formatDate, fmtPts, isPast, requireLeagueAdmin, type Player, type Round } from "@/lib/data";
+import { formatDate, fmtPts, isPast, leagueRules, requireLeagueAdmin, type Player, type Round } from "@/lib/data";
+import { fantasyPoints } from "@/lib/scoring";
 import { saveResults, scoreRound } from "../../actions";
 
 async function Results({ params, searchParams }: PageProps<"/liga/[id]/upravljanje/kola/[roundId]">) {
@@ -23,6 +24,7 @@ async function Results({ params, searchParams }: PageProps<"/liga/[id]/upravljan
     (p) => (p.role === "student" || manualCoach) && (p.active || res.has(p.id)),
   );
   const locked = isPast(r.deadline);
+  const rules = leagueRules(league);
   const presentStudents = (results ?? []).filter((x) => !x.absent && players.find((p) => p.id === x.player_id)?.role === "student");
   const avg = presentStudents.length ? presentStudents.reduce((s, x) => s + Number(x.points), 0) / presentStudents.length : null;
 
@@ -49,6 +51,7 @@ async function Results({ params, searchParams }: PageProps<"/liga/[id]/upravljan
                 <tr className="border-b border-line text-left font-display text-xs uppercase tracking-[0.15em] text-muted">
                   <th className="py-2">Ime</th>
                   <th className="w-28 py-2">Poeni</th>
+                  <th className="w-20 py-2 text-right" title="Fantazi poeni iz sačuvanog rezultata">FP</th>
                   <th className="w-24 py-2 text-center">{labels.absent}</th>
                 </tr>
               </thead>
@@ -73,6 +76,12 @@ async function Results({ params, searchParams }: PageProps<"/liga/[id]/upravljan
                           className={`${inputCls} py-1`}
                         />
                       </td>
+                      <td className="py-1.5 text-right font-display text-base font-bold">
+                        {x ? (x.absent ? <span className="text-muted">0</span> : (() => {
+                          const fp = fantasyPoints(Number(x.points), rules);
+                          return <span className={fp < 0 ? "text-bad" : ""}>{fmtPts(fp)}</span>;
+                        })()) : <span className="text-muted">–</span>}
+                      </td>
                       <td className="py-1.5 text-center">
                         <input type="checkbox" name={`absent_${p.id}`} defaultChecked={x?.absent ?? false} className="h-4 w-4 accent-[#ff6b00]" />
                       </td>
@@ -82,7 +91,7 @@ async function Results({ params, searchParams }: PageProps<"/liga/[id]/upravljan
               </tbody>
             </table>
             <p className="my-3 text-xs text-muted">
-              Prazno polje = {labels.absent.toLowerCase()} (0 poena, cena {Number(league.absent_price_change) > 0 ? "+" : ""}
+              FP = fantazi poeni koje timovi dobijaju (vidi Pravila). Prazno polje = {labels.absent.toLowerCase()} (0 poena, cena {Number(league.absent_price_change) > 0 ? "+" : ""}
               {Number(league.absent_price_change)}).
             </p>
             <button className={btnCls}>Sačuvaj rezultate</button>

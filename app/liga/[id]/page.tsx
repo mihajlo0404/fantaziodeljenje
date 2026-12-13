@@ -197,10 +197,12 @@ async function LeagueHome({ params, searchParams }: PageProps<"/liga/[id]">) {
                 <Rule k={labels.coach} v={league.coach_points_mode === "average" ? "prosek svih" : "svoj rezultat"} />
               )}
               {league.prediction_enabled && (
-                <Rule k="Prognoza proseka" v={`pogodiš/potceniš = ${Number(league.prediction_multiplier) === 1 ? "toliko" : `× ${Number(league.prediction_multiplier)}`}, preceniš = 0`} />
+                <Rule k="Procena proseka" v={`tačno = ${fmtPts(league.prediction_max)}, bliže = više, preceniš = 0`} />
               )}
               <Rule k="Izmene po kolu" v={String(league.transfers_per_round)} />
               <Rule k={labels.result} v={`${fmtPts(league.points_min)} – ${fmtPts(league.points_max)}`} />
+              <Rule k="Fantazi poeni" v={`${fmtPts(league.fp_min)} – ${fmtPts(league.fp_max)}`} />
+              <Rule k="Cena drži" v={`${Number(league.price_k)} × cena FP`} />
             </ul>
             {league.description && <p className="mt-3 border-t border-line pt-3 text-sm text-muted">{league.description}</p>}
           </Card>

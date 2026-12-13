@@ -1,3 +1,5 @@
+import { autoRules, type ScoringRules } from "./scoring";
+
 // Teme (aktivnosti). Svaka tema daje nazive, scenu i početna pravila.
 // Liga može da prepiše bilo koji naziv (leagues.labels) i scenu (leagues.scene).
 
@@ -56,17 +58,8 @@ export const LABEL_FIELDS: { key: keyof Labels; title: string }[] = [
   { key: "result", title: "Šta se boduje" },
 ];
 
-export type ThemeDefaults = {
-  points_min: number;
-  points_max: number;
-  price_offset: number;
-  price_k: number;
-  price_divisor: number;
-  coach_price_offset: number;
-  coach_price_k: number;
-  coach_price_divisor: number;
+export type ThemeDefaults = ScoringRules & {
   budget: number;
-  price_min: number;
   starters_count: number;
   bench_count: number;
   prediction_enabled: boolean;
@@ -85,37 +78,20 @@ export type Theme = {
 };
 
 /**
- * Promena cene kao u Evroliga Fantazi: (poeni − 1.1 × cena) / 25, trener (poeni − cena) / 40.
- * `r` = koliko poena teme vredi jedan kredit (košarka/PIR: 1, kontrolni 0–100: 6),
- * pa je formula ista, samo skalirana na poene teme.
+ * Pravila za raspon rezultata (vidi lib/scoring.ts): rezultat se pretvara u fantazi poene
+ * od −5 do 30, a cene se menjaju po Evroliga formuli (FP − 1.1 × cena) / 25.
  */
-export const priceFormula = (r: number) => ({
-  price_offset: 0,
-  coach_price_offset: 0,
-  price_k: Number((1.1 * r).toFixed(3)),
-  price_divisor: Number((25 * r).toFixed(2)),
-  coach_price_k: r,
-  coach_price_divisor: Number((40 * r).toFixed(2)),
-});
-
-// Poeni 0–100 (kontrolni i sl.): sa pomerajem 40 cene se više razlikuju –
-// cenu 6 drži ~61 poen, 10 drži 75, 14 drži 89.
-const base: ThemeDefaults = {
-  points_min: 0,
-  points_max: 100,
-  price_offset: 40,
-  price_k: 3.5,
-  price_divisor: 80,
-  coach_price_offset: 40,
-  coach_price_k: 3.5,
-  coach_price_divisor: 140,
+const rules = (min: number, max: number, extra: Partial<ThemeDefaults> = {}): ThemeDefaults => ({
+  ...autoRules(min, max),
   budget: 60,
-  price_min: 6,
   starters_count: 4,
   bench_count: 2,
   prediction_enabled: false,
   coach_enabled: true,
-};
+  ...extra,
+});
+
+const base = rules(0, 100);
 
 export const THEMES: Theme[] = [
   {
@@ -131,7 +107,7 @@ export const THEMES: Theme[] = [
       result: "Rezultat kontrolnog",
     },
     defaults: { ...base, prediction_enabled: true, coach_enabled: false },
-    suggestedPrice: 9,
+    suggestedPrice: 10,
   },
   {
     id: "basketball",
@@ -145,7 +121,8 @@ export const THEMES: Theme[] = [
       period: "Deo sezone", round: "Kolo", event: "Utakmica", absent: "Nije igrao",
       result: "Indeks korisnosti",
     },
-    defaults: { ...base, points_min: -20, points_max: 60, ...priceFormula(1), budget: 105, price_min: 4, starters_count: 5, bench_count: 4 },
+    // indeks korisnosti je već „fantazi poen“: 1:1, bez pretvaranja
+    defaults: rules(-20, 60, { fp_min: -20, fp_max: 60, fp_curve: 1, budget: 105, starters_count: 5, bench_count: 4 }),
     suggestedPrice: 10,
   },
   {
@@ -160,7 +137,7 @@ export const THEMES: Theme[] = [
       period: "Polusezona", round: "Kolo", event: "Utakmica", absent: "Nije igrao",
       result: "Ocena igrača (1–10)",
     },
-    defaults: { ...base, points_min: 0, points_max: 10, ...priceFormula(0.65), budget: 70, price_min: 5 },
+    defaults: rules(0, 10),
     suggestedPrice: 10,
   },
   {
@@ -176,7 +153,7 @@ export const THEMES: Theme[] = [
       result: "Učinak (0–100)",
     },
     defaults: base,
-    suggestedPrice: 9,
+    suggestedPrice: 10,
   },
   {
     id: "esports",
@@ -190,7 +167,7 @@ export const THEMES: Theme[] = [
       period: "Split", round: "Kolo", event: "Meč", absent: "Nije igrao",
       result: "Rejting meča (0–30)",
     },
-    defaults: { ...base, points_min: 0, points_max: 30, ...priceFormula(1.5), budget: 70, price_min: 5 },
+    defaults: rules(0, 30),
     suggestedPrice: 10,
   },
   {
@@ -206,7 +183,7 @@ export const THEMES: Theme[] = [
       result: "Ocena nastupa (0–100)",
     },
     defaults: base,
-    suggestedPrice: 9,
+    suggestedPrice: 10,
   },
   {
     id: "cooking",
@@ -220,8 +197,8 @@ export const THEMES: Theme[] = [
       period: "Sezona", round: "Izazov", event: "Izazov", absent: "Nije kuvao",
       result: "Ocena žirija (0–50)",
     },
-    defaults: { ...base, points_max: 50, ...priceFormula(3) },
-    suggestedPrice: 9,
+    defaults: rules(0, 50),
+    suggestedPrice: 10,
   },
   {
     id: "running",
@@ -236,7 +213,7 @@ export const THEMES: Theme[] = [
       result: "Bodovi trke (0–100)",
     },
     defaults: base,
-    suggestedPrice: 9,
+    suggestedPrice: 10,
   },
   {
     id: "chess",
@@ -250,8 +227,8 @@ export const THEMES: Theme[] = [
       period: "Turnir", round: "Kolo", event: "Kolo turnira", absent: "Nije igrao",
       result: "Poeni (0, 1 ili 3)",
     },
-    defaults: { ...base, points_min: 0, points_max: 3, ...priceFormula(0.15), budget: 60, price_min: 5 },
-    suggestedPrice: 9,
+    defaults: rules(0, 3),
+    suggestedPrice: 10,
   },
   {
     id: "custom",
@@ -266,7 +243,7 @@ export const THEMES: Theme[] = [
       result: "Poeni",
     },
     defaults: base,
-    suggestedPrice: 9,
+    suggestedPrice: 10,
   },
 ];
 

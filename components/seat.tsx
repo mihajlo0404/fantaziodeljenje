@@ -47,7 +47,7 @@ export function SeatView({
       <div className={`flex flex-col items-center ${pulse ? "animate-pulse" : ""}`}>
         {player ? (
           <span
-            className={`relative grid place-items-center rounded-full font-display font-extrabold text-white shadow-lg ring-4 transition ${ringCls} ${
+            className={`relative grid place-items-center rounded-full font-display font-extrabold text-white shadow-lg ring-4 transition group-hover:scale-105 group-hover:shadow-xl ${ringCls} ${
               coach ? "h-16 w-16 text-2xl" : "h-14 w-14 text-xl sm:h-16 sm:w-16"
             } ${dim ? "opacity-90" : ""}`}
             style={{ background: coach ? "#1d2a45" : avatarColor(player.id) }}
@@ -62,7 +62,7 @@ export function SeatView({
           </span>
         ) : (
           <span
-            className={`grid place-items-center rounded-full border-2 border-dashed text-2xl font-bold transition ${
+            className={`grid place-items-center rounded-full border-2 border-dashed text-2xl font-bold transition group-hover:scale-105 group-hover:border-accent-2 group-hover:text-accent-2 ${
               coach ? "h-16 w-16" : "h-14 w-14 sm:h-16 sm:w-16"
             } ${emptyHot ? "border-accent-2 bg-black/10 text-accent-2" : "border-white/60 bg-black/15 text-white/80"}`}
           >

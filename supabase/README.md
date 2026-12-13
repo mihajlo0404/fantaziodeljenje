@@ -13,8 +13,9 @@ U Supabase → **SQL Editor** pokreni redom (svaki fajl jednom):
 9. `migrations/0009_predictions.sql` – prognoza proseka
 10. `migrations/0010_katedra_prediction.sql` – učionica bez nastavnika, procena se upisuje na katedri
 11. `migrations/0011_external_fantasies.sql` – stranica „Sve fantazi“ (FPL, NBA, Evroliga, F1, UCL)
+12. `migrations/0012_fantasy_points.sql` – fantazi poeni kao Evroliga (−5 do 30), cene 4–16, katedra: što bliže to više
 
-Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007**, **0008**, **0009**, **0010** i **0011** (one koje još nisi). Tvoji postojeći igrači, kola i
+Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007**, **0008**, **0009**, **0010**, **0011** i **0012** (one koje još nisi). Tvoji postojeći igrači, kola i
 timovi automatski prelaze u ligu „Odeljenje Fantazi“, a ti (admin) postaješ njen vlasnik.
 
 ## Kako radi
@@ -37,16 +38,20 @@ timovi automatski prelaze u ligu „Odeljenje Fantazi“, a ti (admin) postaješ
 
 Globalni admin (`profiles.is_admin = true`) vidi i može da menja sve lige.
 
-## Promena cena (kao Evroliga Fantazi)
+## Fantazi poeni i cene (kao Evroliga Fantazi)
 
-- igrač: `(poeni − k × cena) / delilac`, zaokruženo na 0.1 – košarka: k = 1.1, delilac = 25
-- trener: `(poeni − kT × cena) / delilacT` – košarka: kT = 1, delilacT = 40
-- odsutan: −0.1 (podesivo), cena ne pada ispod minimalne
-- poeni 0–100 (učionica…): `(poeni − 40 − 3.5 × cena) / 80`, trener `/ 140` → igrač sa obično X poena vredi (X − 40) ÷ 3.5
-- ostale teme: Evroliga formula skalirana na svoje poene (pomeraj 0)
+- Uneti rezultat (npr. kontrolni 0–100) se pretvara u **fantazi poene (FP)**:
+  `FP = fp_min + (fp_max − fp_min) × x^kriva`, gde je `x` deo raspona (0–1).
+  Podrazumevano −5 do 30, kriva ≈ 1.82 → 100 = 30, 90 ≈ 24, 65 = 11, 50 ≈ 5, ispod ~35 ide u minus.
+- Timovi dobijaju FP. Cena se posle kola menja po Evroliga formuli: `(FP − 1.1 × cena) / 25`
+  (trener `(FP − cena) / 40`) → igrač drži cenu kad donese ~1.1 × svoja cena poena. Najniža cena 4.
+- Upravljanje → Pravila → **Neka sajt sam podesi**: upišeš raspon rezultata i koliko je obično,
+  sajt računa krivu, cene i katedru. Upravljanje → Igrači → **Predloži cene** daje cene iz proseka (4–16).
+- Košarka (indeks korisnosti) je već u FP – računa se 1:1.
 
-## Prognoza proseka
+## Procena proseka (katedra)
 
-Pred svako kolo svaki tim na katedri (Moj tim) upiše koliki će biti prosek kontrolnog.
-Ako je stvarni prosek prisutnih ≥ prognoze, tim dobija prognozu kao poene (× množilac); ako preceni – 0.
+Pred svako kolo svaki tim na katedri upiše koliki će biti prosek.
+Pogodiš tačno = 25 poena (podesivo). Što si dalje ispod proseka, to manje: `25 × (1 − d / prozor)²`
+(prozor 25 na 0–100: −1 → 23, −5 → 16, −10 → 9, −20 → 1). Ako preceniš – 0.
 Uključuje se u Upravljanje → Pravila → Bodovanje.

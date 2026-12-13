@@ -36,6 +36,11 @@ export type League = {
   coach_price_divisor: number;
   absent_price_change: number;
   price_min: number;
+  fp_min: number;
+  fp_max: number;
+  fp_curve: number;
+  prediction_max: number;
+  prediction_window: number;
   created_at: string;
 };
 
@@ -135,6 +140,26 @@ export function isPast(iso: string) {
 
 export function fmtPrice(n: number) {
   return Number(n).toFixed(2);
+}
+
+/** Pravila bodovanja lige kao brojevi (Supabase numeric stiže kao string). */
+export function leagueRules(l: League) {
+  return {
+    points_min: Number(l.points_min),
+    points_max: Number(l.points_max),
+    fp_min: Number(l.fp_min),
+    fp_max: Number(l.fp_max),
+    fp_curve: Number(l.fp_curve),
+    price_offset: Number(l.price_offset),
+    price_k: Number(l.price_k),
+    price_divisor: Number(l.price_divisor),
+    coach_price_offset: Number(l.coach_price_offset),
+    coach_price_k: Number(l.coach_price_k),
+    coach_price_divisor: Number(l.coach_price_divisor),
+    price_min: Number(l.price_min),
+    prediction_max: Number(l.prediction_max),
+    prediction_window: Number(l.prediction_window),
+  };
 }
 
 export function fmtPts(n: number | string) {
