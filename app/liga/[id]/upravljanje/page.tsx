@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { Card, Flash, Loading, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { RulesExplainer } from "@/components/rules-explainer";
-import { leagueRules, requireLeagueAdmin } from "@/lib/data";
+import { formKey, leagueRules, requireLeagueAdmin } from "@/lib/data";
 import { applyThemeDefaults, autoSetupRules, deleteLeague, updateLeague } from "./actions";
 
 type Field = { key: string; label: string; hint?: string; step: string };
@@ -59,7 +59,7 @@ async function Settings({ params, searchParams }: PageProps<"/liga/[id]/upravlja
   return (
     <div className="space-y-5">
       <Flash error={sp.greska} ok={sp.ok} />
-      <form action={updateLeague} className="space-y-5">
+      <form key={formKey(league)} action={updateLeague} className="space-y-5">
         <input type="hidden" name="league_id" value={id} />
 
         <Card title="Liga">
@@ -129,7 +129,7 @@ async function Settings({ params, searchParams }: PageProps<"/liga/[id]/upravlja
       </Card>
 
       <Card title="Neka sajt sam podesi">
-        <form action={autoSetupRules} className="space-y-3">
+        <form key={formKey(rules)} action={autoSetupRules} className="space-y-3">
           <input type="hidden" name="league_id" value={id} />
           <p className="text-sm text-muted">
             Upiši raspon rezultata, koliko obično imaju najslabiji (njihova cena je 4) i koliko najbolji (cena 17) – sajt računa

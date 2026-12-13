@@ -183,7 +183,7 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
           )}
         </Card>
         <Card title="Tim">
-          <form action={renameTeam} className="flex gap-2">
+          <form key={team.name} action={renameTeam} className="flex gap-2">
             <input type="hidden" name="league_id" value={id} />
             <input name="name" defaultValue={team.name} required maxLength={40} className={inputCls} />
             <button className={btnCls}>Sačuvaj</button>

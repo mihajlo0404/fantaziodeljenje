@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { Card, Flash, Loading, btnCls, inputCls } from "@/components/ui";
-import { formatDate, fmtPts, isPast, leagueRules, requireLeagueAdmin, type Player, type Round } from "@/lib/data";
+import { formKey, formatDate, fmtPts, isPast, leagueRules, requireLeagueAdmin, type Player, type Round } from "@/lib/data";
 import { fantasyPoints } from "@/lib/scoring";
 import { saveResults, scoreRound } from "../../actions";
 
@@ -43,7 +43,7 @@ async function Results({ params, searchParams }: PageProps<"/liga/[id]/upravljan
 
       <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
         <Card title={`${labels.result} (${fmtPts(league.points_min)} – ${fmtPts(league.points_max)})`}>
-          <form action={saveResults}>
+          <form key={formKey(results, players.map((p) => p.id))} action={saveResults}>
             <input type="hidden" name="league_id" value={id} />
             <input type="hidden" name="round_id" value={r.id} />
             <table className="w-full text-sm">

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { DateTimeInput } from "@/components/datetime-input";
 import { Card, Flash, Loading, btnCls, btnGhostCls, inputCls } from "@/components/ui";
-import { formatDate, isPast, requireLeagueAdmin, type Round } from "@/lib/data";
+import { formKey, formatDate, isPast, requireLeagueAdmin, type Round } from "@/lib/data";
 import { createRound, createTerm, deleteRound, updateRound, updateTerm } from "../actions";
 
 function TermSelect({ terms, value }: { terms: { id: number; name: string }[]; value?: number }) {
@@ -34,7 +34,7 @@ async function RoundsAdmin({ params, searchParams }: PageProps<"/liga/[id]/uprav
         {(terms ?? []).length === 0 ? (
           <p className="text-sm text-muted">Prvo dodaj period ispod.</p>
         ) : (
-          <form action={createRound} className="flex flex-wrap items-end gap-2">
+          <form key={formKey(nextNumber, terms)} action={createRound} className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="league_id" value={id} />
             <label className="text-sm">
               <span className="block text-xs text-muted">Br.</span>
@@ -83,7 +83,7 @@ async function RoundsAdmin({ params, searchParams }: PageProps<"/liga/[id]/uprav
                       Rezultati →
                     </Link>
                   </div>
-                  <form action={updateRound} className="flex flex-wrap gap-2">
+                  <form key={formKey(r, terms)} action={updateRound} className="flex flex-wrap gap-2">
                     <input type="hidden" name="league_id" value={id} />
                     <input type="hidden" name="id" value={r.id} />
                     <input name="name" defaultValue={r.name} required className={`${inputCls} min-w-48 flex-1`} />
@@ -106,7 +106,7 @@ async function RoundsAdmin({ params, searchParams }: PageProps<"/liga/[id]/uprav
         <ul className="mb-3 space-y-2">
           {(terms ?? []).map((t) => (
             <li key={t.id}>
-              <form action={updateTerm} className="flex gap-2">
+              <form key={formKey(t)} action={updateTerm} className="flex gap-2">
                 <input type="hidden" name="league_id" value={id} />
                 <input type="hidden" name="id" value={t.id} />
                 <input name="name" defaultValue={t.name} required className={inputCls} />

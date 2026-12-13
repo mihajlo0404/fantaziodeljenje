@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Flash, Loading } from "@/components/ui";
-import { requireLeagueAdmin } from "@/lib/data";
+import { formKey, requireLeagueAdmin } from "@/lib/data";
 import { LookForm } from "./form";
 
 async function Look({ params, searchParams }: PageProps<"/liga/[id]/upravljanje/izgled">) {
@@ -9,7 +9,7 @@ async function Look({ params, searchParams }: PageProps<"/liga/[id]/upravljanje/
   return (
     <>
       <Flash error={sp.greska} ok={sp.ok} />
-      <LookForm leagueId={id} themeId={league.theme} scene={scene} accent={league.accent ?? "#ff6b00"} labels={labels} />
+      <LookForm key={formKey(league.theme, scene, league.accent, labels)} leagueId={id} themeId={league.theme} scene={scene} accent={league.accent ?? "#ff6b00"} labels={labels} />
     </>
   );
 }

@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { Card, Flash, Loading, btnCls, btnGhostCls, inputCls } from "@/components/ui";
-import { requireLeagueAdmin, type Player } from "@/lib/data";
+import { formKey, requireLeagueAdmin, type Player } from "@/lib/data";
 import { bulkCreatePlayers, createPlayer, deletePlayer, suggestPrices, updatePlayer } from "../actions";
 
 function PlayerRow({ p, leagueId }: { p: Player; leagueId: string }) {
   return (
     <li className="py-2">
-      <form action={updatePlayer} className="flex flex-wrap items-center gap-2">
+      <form key={formKey(p)} action={updatePlayer} className="flex flex-wrap items-center gap-2">
         <input type="hidden" name="league_id" value={leagueId} />
         <input type="hidden" name="id" value={p.id} />
         <input name="name" defaultValue={p.name} required className={`${inputCls} min-w-40 flex-[2]`} />

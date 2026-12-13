@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { CopyInvite } from "@/components/copy-invite";
 import { Card, Flash, Loading, btnGhostCls, inputCls } from "@/components/ui";
-import { requireLeagueAdmin } from "@/lib/data";
+import { formKey, requireLeagueAdmin } from "@/lib/data";
 import { newInviteCode, removeMember, updateMember } from "../actions";
 
 async function Members({ params, searchParams }: PageProps<"/liga/[id]/upravljanje/clanovi">) {
@@ -28,7 +28,7 @@ async function Members({ params, searchParams }: PageProps<"/liga/[id]/upravljan
           <ul className="divide-y divide-line">
             {rows.map((r) => (
               <li key={r.user_id} className="py-2.5">
-                <form action={updateMember} className="flex flex-wrap items-center gap-2">
+                <form key={formKey(r.role, r.team?.name)} action={updateMember} className="flex flex-wrap items-center gap-2">
                   <input type="hidden" name="league_id" value={id} />
                   <input type="hidden" name="user_id" value={r.user_id} />
                   <span className="w-36 truncate font-semibold">

@@ -171,6 +171,12 @@ export function fmtPts(n: number | string) {
   return Number.isInteger(v) ? String(v) : v.toFixed(1);
 }
 
+/**
+ * Ključ za formu sa podacima iz baze. Stranice ostaju sačuvane (skrivene) između navigacija, pa polja
+ * sa defaultValue zadrže stare brojeve i posle čuvanja; novi ključ kad se podaci promene ponovo pravi formu.
+ */
+export const formKey = (...values: unknown[]) => JSON.stringify(values);
+
 export const leagueHref = (id: string, sub = "") => `/liga/${id}${sub}`;
 
 /** Kontekst lige za stranice upravljanja – samo vlasnik i admini lige. */
