@@ -1,4 +1,4 @@
-import { autoRules, type ScoringRules } from "./scoring";
+import { autoRules, identityRules, type ScoringRules } from "./scoring";
 
 // Teme (aktivnosti). Svaka tema daje nazive, scenu i početna pravila.
 // Liga može da prepiše bilo koji naziv (leagues.labels) i scenu (leagues.scene).
@@ -122,7 +122,7 @@ export const THEMES: Theme[] = [
       result: "Indeks korisnosti",
     },
     // indeks korisnosti je već „fantazi poen“: 1:1, bez pretvaranja
-    defaults: rules(-20, 60, { fp_min: -20, fp_max: 60, fp_curve: 1, budget: 105, starters_count: 5, bench_count: 4 }),
+    defaults: rules(-20, 60, { ...identityRules(-20, 60), budget: 105, starters_count: 5, bench_count: 4 }),
     suggestedPrice: 10,
   },
   {

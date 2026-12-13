@@ -1,6 +1,7 @@
 import {
   breakEven,
   fantasyPoints,
+  isIdentity,
   predictionPoints,
   priceChange,
   rawFor,
@@ -23,13 +24,13 @@ export function RulesExplainer({
   const span = r.points_max - r.points_min;
   if (!(span > 0)) return <p className="text-sm text-bad">Najviše poena mora biti veće od najmanje.</p>;
   const at = (p: number) => Math.round((r.points_min + p * span) * 10) / 10;
-  const samples = [0, 0.3, 0.5, 0.65, 0.8, 0.9, 1].map(at);
+  const samples = [...new Set([at(0), at(0.3), r.cheap_result, at(0.6), at(0.7), at(0.8), r.top_result, at(1)])].sort((a, b) => a - b);
   const zero = rawFor(0, r);
-  const identity = r.fp_curve === 1 && r.fp_min === r.points_min && r.fp_max === r.points_max;
-  const prices = [4, 7, 10, 13, 16];
-  const good = at(0.9);
-  const avg = at(0.65);
-  const bad = at(0.35);
+  const identity = isIdentity(r);
+  const prices = [r.cheap_price, 7, 10, 13, r.top_price];
+  const good = r.top_result;
+  const avg = at(0.75);
+  const bad = at(0.5);
   const fpTone = (fp: number) => (fp < 0 ? "text-bad" : fp >= 20 ? "text-good" : "");
   const chgTone = (c: number) => (c > 0 ? "text-good" : c < 0 ? "text-bad" : "text-muted");
 
@@ -47,13 +48,15 @@ export function RulesExplainer({
               <>Rezultat se računa 1:1 kao fantazi poeni (kao indeks korisnosti u Evroligi).</>
             ) : (
               <>
-                Uneti rezultat ({f1(r.points_min)}–{f1(r.points_max)}) se „sabija“ u fantazi poene kao u Evroliga Fantazi:
-                najgori {f1(r.fp_min)}, najbolji {f1(r.fp_max)}. Vrh se više isplati od sredine, a sve ispod ~{f1(zero)} ide u minus.
+                Uneti rezultat ({f1(r.points_min)}–{f1(r.points_max)}) se pretvara u fantazi poene kao u Evroliga Fantazi: najgori{" "}
+                {f1(r.fp_min)}, najbolji {f1(r.fp_max)}. Najslabiji igrači (obično ~{f1(r.cheap_result)}) koštaju {f1(r.cheap_price)} kredita,
+                najbolji (obično ~{f1(r.top_result)}) {f1(r.top_price)} – zato se rezultati između njih najviše razlikuju u kreditima.
+                Savršen rezultat donosi veliki bonus, a sve ispod ~{f1(zero)} ide u minus.
               </>
             )}
           </p>
           {!identity && (
-            <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-7">
+            <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-8">
               {samples.map((raw) => {
                 const fp = fantasyPoints(raw, r);
                 return (

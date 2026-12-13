@@ -29,7 +29,10 @@ const NUMERIC = [
   "prediction_max",
   "fp_min",
   "fp_max",
-  "fp_curve",
+  "cheap_result",
+  "top_result",
+  "cheap_price",
+  "top_price",
   "transfers_per_round",
   "points_min",
   "points_max",
@@ -96,17 +99,18 @@ export async function applyThemeDefaults(fd: FormData) {
 export async function autoSetupRules(fd: FormData) {
   const min = num(fd, "points_min");
   const max = num(fd, "points_max");
-  const typical = num(fd, "typical");
+  const cheap = num(fd, "cheap_result");
+  const top = num(fd, "top_result");
   if (![min, max].every(Number.isFinite) || max <= min) finish(fd, "/upravljanje", { message: "Najviše poena mora biti veće od najmanje" });
-  if (!Number.isFinite(typical) || typical <= min || typical >= max) {
-    finish(fd, "/upravljanje", { message: "Uobičajen rezultat mora biti između najmanjeg i najvećeg" });
+  if (![cheap, top].every(Number.isFinite) || !(min < cheap && cheap < top && top < max)) {
+    finish(fd, "/upravljanje", { message: "Mora važiti: najmanje < najjeftiniji < najbolji < najviše" });
   }
   const supabase = await createClient();
-  const { error } = await supabase.from("leagues").update(autoRules(min, max, typical)).eq("id", lid(fd));
+  const { error } = await supabase.from("leagues").update(autoRules(min, max, cheap, top)).eq("id", lid(fd));
   finish(fd, "/upravljanje", error, "Pravila su automatski podešena – pogledaj objašnjenje ispod");
 }
 
-/** Cena svakog igrača iz njegovog proseka rezultata (FP ÷ 1.1, između 4 i 16). Igrači bez rezultata ostaju isti. */
+/** Cena svakog igrača iz njegovog proseka rezultata (FP ÷ 1.1, između najniže i najviše cene). Igrači bez rezultata ostaju isti. */
 export async function suggestPrices(fd: FormData) {
   const supabase = await createClient();
   const { data: league } = await supabase.from("leagues").select("*").eq("id", lid(fd)).single();

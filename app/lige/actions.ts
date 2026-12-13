@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getTheme } from "@/lib/themes";
-import { autoRules, defaultTypical, suggestPrice } from "@/lib/scoring";
+import { autoRules, defaultCheap, defaultTop, identityRules, isIdentity, suggestPrice } from "@/lib/scoring";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const fail = (path: string, msg: string) => redirect(`${path}?greska=${encodeURIComponent(msg)}`);
@@ -32,10 +32,9 @@ export async function createLeague(fd: FormData) {
   const num = (k: string) => Number(str(fd, k).replace(",", "."));
   let lo = num("points_min"), hi = num("points_max");
   if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) [lo, hi] = [d.points_min, d.points_max];
-  let typical = num("typical");
-  if (!Number.isFinite(typical) || typical <= lo || typical >= hi) typical = defaultTypical(lo, hi);
-  const identity = d.fp_curve === 1 && d.fp_min === d.points_min && d.fp_max === d.points_max;
-  const rules = identity ? { ...autoRules(lo, hi, typical), fp_min: lo, fp_max: hi, fp_curve: 1 } : autoRules(lo, hi, typical);
+  let cheap = num("cheap_result"), top = num("top_result");
+  if (![cheap, top].every(Number.isFinite) || !(lo < cheap && cheap < top && top < hi)) [cheap, top] = [defaultCheap(lo, hi), defaultTop(lo, hi)];
+  const rules = isIdentity(d) ? identityRules(lo, hi) : autoRules(lo, hi, cheap, top);
 
   const accent = str(fd, "accent");
   const { error: e2 } = await supabase
@@ -52,8 +51,8 @@ export async function createLeague(fd: FormData) {
 
   // primer igrača + prvo kolo, da liga odmah može da se igra
   if (fd.get("sample") === "on") {
-    // primeri od slabijih do najboljih: cena iz uobičajenog rezultata (FP ÷ 1.1, 4–16)
-    const shares = [0.42, 0.5, 0.56, 0.6, 0.64, 0.67, 0.7, 0.74, 0.78, 0.84];
+    // primeri od slabijih do najboljih (najčešće 60–90): cena iz uobičajenog rezultata (FP ÷ 1.1, 4–17)
+    const shares = [0.52, 0.58, 0.62, 0.66, 0.7, 0.74, 0.78, 0.82, 0.86, 0.91];
     await supabase.from("players").insert([
       ...SAMPLE_NAMES.map((n, i) => ({
         league_id: id,

@@ -15,8 +15,9 @@ U Supabase → **SQL Editor** pokreni redom (svaki fajl jednom):
 11. `migrations/0011_external_fantasies.sql` – stranica „Sve fantazi“ (FPL, NBA, Evroliga, F1, UCL)
 12. `migrations/0012_fantasy_points.sql` – fantazi poeni kao Evroliga (−5 do 30), cene 4–16, katedra: što bliže to više
 13. `migrations/0013_katedra_linear.sql` – katedra: 25 − (prosek − procena), može u minus
+14. `migrations/0014_price_anchors.sql` – najslabiji (~55) koštaju 4, najbolji (~90) 17; krediti se najviše razlikuju između 60 i 90
 
-Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007**, **0008**, **0009**, **0010**, **0011**, **0012** i **0013** (one koje još nisi). Tvoji postojeći igrači, kola i
+Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007**, **0008**, **0009**, **0010**, **0011**, **0012**, **0013** i **0014** (one koje još nisi). Tvoji postojeći igrači, kola i
 timovi automatski prelaze u ligu „Odeljenje Fantazi“, a ti (admin) postaješ njen vlasnik.
 
 ## Kako radi
@@ -41,13 +42,13 @@ Globalni admin (`profiles.is_admin = true`) vidi i može da menja sve lige.
 
 ## Fantazi poeni i cene (kao Evroliga Fantazi)
 
-- Uneti rezultat (npr. kontrolni 0–100) se pretvara u **fantazi poene (FP)**:
-  `FP = fp_min + (fp_max − fp_min) × x^kriva`, gde je `x` deo raspona (0–1).
-  Podrazumevano −5 do 30, kriva ≈ 1.82 → 100 = 30, 90 ≈ 24, 65 = 11, 50 ≈ 5, ispod ~35 ide u minus.
+- Uneti rezultat (npr. kontrolni 0–100) se pretvara u **fantazi poene (FP)** izlomljenom linijom kroz 4 tačke:
+  0 → −5, 55 → 4.4 (drži cenu 4), 90 → 18.7 (drži cenu 17), 100 → 30. Između tačaka ravno, ispod ~30 ide u minus.
+  Zato se rezultati 60–90 (najčešći) najviše razlikuju u kreditima: 60 → 6.4, 70 → 10.5, 80 → 14.6, 90 → 18.7.
 - Timovi dobijaju FP. Cena se posle kola menja po Evroliga formuli: `(FP − 1.1 × cena) / 25`
   (trener `(FP − cena) / 40`) → igrač drži cenu kad donese ~1.1 × svoja cena poena. Najniža cena 4.
-- Upravljanje → Pravila → **Neka sajt sam podesi**: upišeš raspon rezultata i koliko je obično,
-  sajt računa krivu, cene i katedru. Upravljanje → Igrači → **Predloži cene** daje cene iz proseka (4–16).
+- Upravljanje → Pravila → **Neka sajt sam podesi**: upišeš raspon rezultata,
+  koliko imaju najslabiji i najbolji; sajt računa FP, cene i katedru. Upravljanje → Igrači → **Predloži cene** daje cene iz proseka (4–17).
 - Košarka (indeks korisnosti) je već u FP – računa se 1:1.
 
 ## Procena proseka (katedra)

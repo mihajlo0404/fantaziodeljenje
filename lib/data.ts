@@ -38,9 +38,11 @@ export type League = {
   price_min: number;
   fp_min: number;
   fp_max: number;
-  fp_curve: number;
+  cheap_result: number;
+  top_result: number;
+  cheap_price: number;
+  top_price: number;
   prediction_max: number;
-  prediction_window: number;
   created_at: string;
 };
 
@@ -149,7 +151,10 @@ export function leagueRules(l: League) {
     points_max: Number(l.points_max),
     fp_min: Number(l.fp_min),
     fp_max: Number(l.fp_max),
-    fp_curve: Number(l.fp_curve),
+    cheap_result: Number(l.cheap_result),
+    top_result: Number(l.top_result),
+    cheap_price: Number(l.cheap_price),
+    top_price: Number(l.top_price),
     price_offset: Number(l.price_offset),
     price_k: Number(l.price_k),
     price_divisor: Number(l.price_divisor),
@@ -158,7 +163,6 @@ export function leagueRules(l: League) {
     coach_price_divisor: Number(l.coach_price_divisor),
     price_min: Number(l.price_min),
     prediction_max: Number(l.prediction_max),
-    prediction_window: Number(l.prediction_window),
   };
 }
 

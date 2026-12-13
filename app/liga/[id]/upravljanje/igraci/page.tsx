@@ -91,7 +91,7 @@ async function PlayersAdmin({ params, searchParams }: PageProps<"/liga/[id]/upra
         <form action={suggestPrices} className="flex flex-wrap items-center gap-3">
           <input type="hidden" name="league_id" value={id} />
           <p className="flex-1 text-sm text-muted">
-            Sajt postavlja cenu svakom igraču iz njegovog proseka rezultata: fantazi poeni ÷ {Number(league.price_k)}, od 4 do 16 kredita.
+            Sajt postavlja cenu svakom igraču iz njegovog proseka rezultata: fantazi poeni ÷ {Number(league.price_k)}, od {Number(league.cheap_price)} do {Number(league.top_price)} kredita (najslabiji ~{Number(league.cheap_result)} → {Number(league.cheap_price)}, najbolji ~{Number(league.top_result)} → {Number(league.top_price)}).
             Igrači bez rezultata ostaju na svojoj ceni.
           </p>
           <button className={btnGhostCls} data-tip="Prepisuje cene igrača koji imaju rezultate">Predloži cene</button>

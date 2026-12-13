@@ -2,7 +2,6 @@ import { Suspense } from "react";
 import { Card, Flash, Loading, btnCls, btnGhostCls, inputCls } from "@/components/ui";
 import { RulesExplainer } from "@/components/rules-explainer";
 import { leagueRules, requireLeagueAdmin } from "@/lib/data";
-import { FP_TYPICAL, rawFor } from "@/lib/scoring";
 import { applyThemeDefaults, autoSetupRules, deleteLeague, updateLeague } from "./actions";
 
 type Field = { key: string; label: string; hint?: string; step: string };
@@ -25,11 +24,13 @@ async function Settings({ params, searchParams }: PageProps<"/liga/[id]/upravlja
     { key: "bench_multiplier", label: `${labels.bench} ×`, hint: "0.5 = pola poena, 0 = ništa", step: "0.01" },
   ];
   const rules = leagueRules(league);
-  const typical = Math.min(rules.points_max - 0.1, Math.max(rules.points_min + 0.1, rawFor(FP_TYPICAL, rules)));
   const fpFields: Field[] = [
     { key: "fp_min", label: "FP za najgori rezultat", hint: "Evroliga: oko −5 (može u minus)", step: "0.1" },
     { key: "fp_max", label: "FP za najbolji rezultat", hint: "Evroliga: oko 30", step: "0.1" },
-    { key: "fp_curve", label: "Kriva", hint: "1 = ravno, veće = vrh se više isplati", step: "0.01" },
+    { key: "cheap_result", label: "Najjeftiniji obično imaju", hint: "taj rezultat drži najnižu cenu", step: "0.1" },
+    { key: "top_result", label: "Najbolji obično imaju", hint: "taj rezultat drži najvišu cenu", step: "0.1" },
+    { key: "cheap_price", label: "Najniža cena (krediti)", hint: "npr. 4", step: "0.1" },
+    { key: "top_price", label: "Najviša početna cena", hint: "npr. 17", step: "0.1" },
   ];
   const prices: Field[] = [
     { key: "price_offset", label: `${labels.player}: pomeraj`, hint: "Evroliga: 0", step: "0.01" },
@@ -112,7 +113,8 @@ async function Settings({ params, searchParams }: PageProps<"/liga/[id]/upravlja
         </Card>
         <Card title="Fantazi poeni i cene">
           <p className="mb-3 text-sm text-muted">
-            Rezultat se pretvara u fantazi poene (FP): FP = najgori + (najbolji − najgori) × x<sup>kriva</sup>, gde je x deo raspona (0–1).
+            Rezultat se pretvara u fantazi poene (FP) izlomljenom linijom: najgori rezultat → „FP za najgori“, rezultat najjeftinijih →
+            k × najniža cena, rezultat najboljih → k × najviša cena, najbolji rezultat → „FP za najbolji“. Između tačaka ravno.
             Posle kola cena se menja za (FP − pomeraj − k × cena) ÷ delilac, zaokruženo na 0.1.
           </p>
           {fields(fpFields)}
@@ -130,10 +132,10 @@ async function Settings({ params, searchParams }: PageProps<"/liga/[id]/upravlja
         <form action={autoSetupRules} className="space-y-3">
           <input type="hidden" name="league_id" value={id} />
           <p className="text-sm text-muted">
-            Upiši raspon rezultata i koliko je obično – sajt računa krivu fantazi poena (−5 do 30), cene po Evroliga formuli
-            (1.1 × cena, delilac 25, najmanje 4) i katedru (najviše 25 poena).
+            Upiši raspon rezultata, koliko obično imaju najslabiji (njihova cena je 4) i koliko najbolji (cena 17) – sajt računa
+            fantazi poene (−5 do 30), cene po Evroliga formuli (1.1 × cena, delilac 25) i katedru (25).
           </p>
-          <div className="grid gap-3 sm:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-5">
             <label className="block text-sm">
               <span className="font-medium">Najmanje</span>
               <input name="points_min" type="number" step="0.1" defaultValue={rules.points_min} required className={`${inputCls} mt-1`} />
@@ -143,8 +145,12 @@ async function Settings({ params, searchParams }: PageProps<"/liga/[id]/upravlja
               <input name="points_max" type="number" step="0.1" defaultValue={rules.points_max} required className={`${inputCls} mt-1`} />
             </label>
             <label className="block text-sm">
-              <span className="font-medium">Obično</span>
-              <input name="typical" type="number" step="0.1" defaultValue={Math.round(typical * 10) / 10} required className={`${inputCls} mt-1`} />
+              <span className="font-medium">Najjeftiniji (4)</span>
+              <input name="cheap_result" type="number" step="0.1" defaultValue={rules.cheap_result} required className={`${inputCls} mt-1`} />
+            </label>
+            <label className="block text-sm">
+              <span className="font-medium">Najbolji (17)</span>
+              <input name="top_result" type="number" step="0.1" defaultValue={rules.top_result} required className={`${inputCls} mt-1`} />
             </label>
             <div className="flex items-end">
               <button className={`${btnCls} w-full`} data-tip="Prepisuje FP, cene i katedru">Podesi automatski</button>
