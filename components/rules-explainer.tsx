@@ -33,7 +33,8 @@ export function RulesExplainer({
   const fpTone = (fp: number) => (fp < 0 ? "text-bad" : fp >= 20 ? "text-good" : "");
   const chgTone = (c: number) => (c > 0 ? "text-good" : c < 0 ? "text-bad" : "text-muted");
 
-  const dists = [0, 0.04, 0.1, 0.2, 0.4, 0.6, 0.8].map((k) => Math.round(r.prediction_window * k * 10) / 10);
+  const span10 = span / 100; // koraci razlike u odnosu na raspon (na 0–100: 0, 1, 5, 10, 20, 30, 40)
+  const dists = [0, 1, 5, 10, 20, 30, 40].map((k) => Math.round(k * span10 * 10) / 10);
   const refAvg = at(0.65);
 
   return (
@@ -114,26 +115,23 @@ export function RulesExplainer({
         <section>
           <h3 className="font-display text-base font-bold uppercase tracking-wide text-accent">3. Procena proseka (katedra)</h3>
           <p className="mt-1 text-muted">
-            Što si bliži pravom proseku, to je veći koeficijent. Pogodiš tačno = <strong className="text-foreground">{f1(r.prediction_max)} poena</strong>.
-            Ako proceniš <em>niže</em> od proseka dobijaš manje, a posle {f1(r.prediction_window)} ispod – ništa. Ako preceniš (više od proseka) – 0.
+            <strong className="text-foreground">Poeni = {f1(r.prediction_max)} − (prosek − procena)</strong>. Pogodiš tačno = {f1(r.prediction_max)} poena;
+            svaki poen ispod proseka je jedan poen manje, pa daleko niska procena ide i u minus. Ako preceniš (više od proseka) – 0.
             Zato se rizik isplati: hrabra procena blizu proseka donosi najviše.
           </p>
           <div className="mt-2 grid grid-cols-4 gap-1.5 sm:grid-cols-8">
             {dists.map((d) => {
               const pts = predictionPoints(refAvg - d, refAvg, r);
-              const coef = r.prediction_max > 0 ? pts / r.prediction_max : 0;
               return (
                 <div key={d} className="rounded-lg border border-line bg-background/50 px-2 py-1.5 text-center">
                   <div className="text-xs text-muted">{d === 0 ? "tačno" : `−${f1(d)}`}</div>
-                  <div className="font-display text-lg font-bold leading-tight">{f1(pts)}</div>
-                  <div className="text-[10px] text-muted">×{coef.toFixed(2)}</div>
+                  <div className={`font-display text-lg font-bold leading-tight ${pts < 0 ? "text-bad" : ""}`}>{f1(pts)}</div>
                 </div>
               );
             })}
             <div className="rounded-lg border border-bad/40 bg-bad/10 px-2 py-1.5 text-center">
               <div className="text-xs text-muted">iznad</div>
               <div className="font-display text-lg font-bold leading-tight text-bad">0</div>
-              <div className="text-[10px] text-muted">×0</div>
             </div>
           </div>
           <p className="mt-1 text-xs text-muted">

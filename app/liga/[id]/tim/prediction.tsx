@@ -10,7 +10,6 @@ export type PredictionProps = {
   min: number;
   max: number;
   maxPoints: number;
-  window: number;
 };
 
 /** Papir sa procenom na katedri (izgled "dnevnika"). */
@@ -24,8 +23,8 @@ export function PredictionPaper({ children, caption }: { children: React.ReactNo
   );
 }
 
-/** Upis procene na katedri: tačno = najviše poena, što dalje ispod to manje, preceniš → 0. */
-export function KatedraPrediction({ leagueId, roundId, initial, min, max, maxPoints, window }: PredictionProps) {
+/** Upis procene na katedri: poeni = najviše − (prosek − procena), preceniš → 0. */
+export function KatedraPrediction({ leagueId, roundId, initial, min, max, maxPoints }: PredictionProps) {
   const [value, setValue] = useState(initial == null ? "" : String(initial));
   const [saved, setSaved] = useState<number | null>(initial);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -52,8 +51,10 @@ export function KatedraPrediction({ leagueId, roundId, initial, min, max, maxPoi
   ) : roundId == null ? (
     "Nema otvorenog kola"
   ) : (
-    <span title={`Tačno = ${maxPoints}. Ispod proseka za d: ${maxPoints} × (1 − d/${window})². Iznad proseka = 0.`}>
-      Tačno = {maxPoints} · bliže = više · {window} ispod = 0 · više od proseka = 0
+    <span>
+      Poeni = <b>{maxPoints} − (prosek − procena)</b>
+      <br />
+      Pogodiš tačno → {maxPoints}. Veća od proseka → 0.
     </span>
   );
 

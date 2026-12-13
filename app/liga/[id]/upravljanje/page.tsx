@@ -99,18 +99,13 @@ async function Settings({ params, searchParams }: PageProps<"/liga/[id]/upravlja
               name="prediction_enabled"
               checked={league.prediction_enabled}
               title="Prognoza proseka"
-              hint="Pred svako kolo tim proceni prosek. Što bliže (a ne iznad), to više poena; ako preceni – 0."
+              hint="Pred svako kolo tim proceni prosek. Poeni = 25 − (prosek − procena), može i u minus; ako preceni – 0."
             />
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid gap-3">
               <label className="block text-sm">
                 <span className="font-medium">Katedra: najviše</span>
                 <input name="prediction_max" type="number" step="0.1" min="0" defaultValue={rules.prediction_max} required className={`${inputCls} mt-1`} />
-                <span className="mt-1 block text-xs text-muted">poena za tačnu procenu (20–25)</span>
-              </label>
-              <label className="block text-sm">
-                <span className="font-medium">Katedra: prozor</span>
-                <input name="prediction_window" type="number" step="0.01" min="0.01" defaultValue={rules.prediction_window} required className={`${inputCls} mt-1`} />
-                <span className="mt-1 block text-xs text-muted">toliko ispod proseka = 0 poena</span>
+                <span className="mt-1 block text-xs text-muted">poena za tačnu procenu; poeni = ovo − (prosek − procena)</span>
               </label>
             </div>
           </div>

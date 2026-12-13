@@ -27,7 +27,6 @@ const NUMERIC = [
   "captain_multiplier",
   "bench_multiplier",
   "prediction_max",
-  "prediction_window",
   "fp_min",
   "fp_max",
   "fp_curve",

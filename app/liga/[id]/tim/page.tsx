@@ -147,7 +147,6 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
                 min: Number(league.points_min),
                 max: Number(league.points_max),
                 maxPoints: Number(league.prediction_max),
-                window: Number(league.prediction_window),
               }
             : null
         }

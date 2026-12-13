@@ -14,8 +14,9 @@ U Supabase → **SQL Editor** pokreni redom (svaki fajl jednom):
 10. `migrations/0010_katedra_prediction.sql` – učionica bez nastavnika, procena se upisuje na katedri
 11. `migrations/0011_external_fantasies.sql` – stranica „Sve fantazi“ (FPL, NBA, Evroliga, F1, UCL)
 12. `migrations/0012_fantasy_points.sql` – fantazi poeni kao Evroliga (−5 do 30), cene 4–16, katedra: što bliže to više
+13. `migrations/0013_katedra_linear.sql` – katedra: 25 − (prosek − procena), može u minus
 
-Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007**, **0008**, **0009**, **0010**, **0011** i **0012** (one koje još nisi). Tvoji postojeći igrači, kola i
+Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007**, **0008**, **0009**, **0010**, **0011**, **0012** i **0013** (one koje još nisi). Tvoji postojeći igrači, kola i
 timovi automatski prelaze u ligu „Odeljenje Fantazi“, a ti (admin) postaješ njen vlasnik.
 
 ## Kako radi
@@ -52,6 +53,6 @@ Globalni admin (`profiles.is_admin = true`) vidi i može da menja sve lige.
 ## Procena proseka (katedra)
 
 Pred svako kolo svaki tim na katedri upiše koliki će biti prosek.
-Pogodiš tačno = 25 poena (podesivo). Što si dalje ispod proseka, to manje: `25 × (1 − d / prozor)²`
-(prozor 25 na 0–100: −1 → 23, −5 → 16, −10 → 9, −20 → 1). Ako preceniš – 0.
+Poeni = `25 − (prosek − procena)` (25 je podesivo): tačno → 25, 5 ispod → 20, 30 ispod → −5 (može u minus koliko god).
+Ako preceniš (procena veća od proseka) – 0. Od migracije 0013.
 Uključuje se u Upravljanje → Pravila → Bodovanje.

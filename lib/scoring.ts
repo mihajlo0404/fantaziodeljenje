@@ -2,7 +2,7 @@
 //
 // 1) rezultat → fantazi poeni (FP):  FP = fpMin + (fpMax − fpMin) × x^curve,  x = (rezultat − min) / (max − min)
 // 2) promena cene posle kola:       (FP − pomeraj − k × cena) / delilac   (Evroliga: 0, 1.1, 25)
-// 3) procena proseka na katedri:    tačno = predMax, d ispod proseka = predMax × (1 − d / prozor)², iznad = 0
+// 3) procena proseka na katedri:    iznad proseka = 0, inače predMax − (prosek − procena) (može u minus)
 
 export type ScoringRules = {
   points_min: number;
@@ -62,11 +62,10 @@ export function priceChange(fp: number, price: number, r: Pick<ScoringRules, "pr
 export const breakEven = (price: number, r: Pick<ScoringRules, "price_offset" | "price_k">) => round1(r.price_offset + r.price_k * price);
 
 /** Poeni sa katedre za procenu proseka. */
-export function predictionPoints(pred: number, avg: number, r: Pick<ScoringRules, "prediction_max" | "prediction_window">) {
+export function predictionPoints(pred: number, avg: number, r: Pick<ScoringRules, "prediction_max">) {
   const a = round1(avg);
-  if (pred > a || r.prediction_window <= 0) return 0;
-  const q = Math.max(0, 1 - (a - pred) / r.prediction_window);
-  return round1(r.prediction_max * q * q);
+  if (pred > a) return 0;
+  return round1(r.prediction_max - (a - pred));
 }
 
 /**
