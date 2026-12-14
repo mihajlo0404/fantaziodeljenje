@@ -25,9 +25,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="sr" className={`${body.variable} ${display.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
-        <header className="sticky top-0 z-30 bg-background/90 backdrop-blur">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-1 px-4">
-            <Link href="/" className="flex items-center gap-2 py-3">
+        <header className="z-30 bg-background/90 backdrop-blur sm:sticky sm:top-0">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 px-4">
+            <Link href="/" className="flex items-center gap-2 py-2 sm:py-3">
               <span className="grid h-9 w-9 place-items-center rounded-full bg-accent font-display text-lg font-extrabold text-white shadow-lg shadow-accent/40">
                 FL
               </span>

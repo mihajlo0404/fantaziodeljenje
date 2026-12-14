@@ -24,11 +24,16 @@ function useHeaderHeight() {
   useEffect(() => {
     const el = document.querySelector("body > header");
     if (!el) return;
-    const update = () => setH(Math.round(el.getBoundingClientRect().height));
+    // na telefonu gornji meni nije zakačen → traka ide skroz gore
+    const update = () => setH(getComputedStyle(el).position === "sticky" ? Math.round(el.getBoundingClientRect().height) : 0);
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
-    return () => ro.disconnect();
+    window.addEventListener("resize", update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", update);
+    };
   }, []);
   return h;
 }
@@ -445,7 +450,7 @@ export function TeamBuilder({
               disabled={pending || problems.length > 0}
               data-tip={problems.length ? problems.join(" · ") : "Sačuvaj tim za ovo kolo"}
               data-tip-pos="below-end"
-              className="orange-band shrink-0 rounded-xl px-5 py-2.5 font-display text-lg font-extrabold uppercase tracking-wider text-white shadow-lg shadow-accent/25 hover:brightness-110 disabled:opacity-40 disabled:shadow-none"
+              className="orange-band shrink-0 rounded-xl px-4 py-2 font-display text-base sm:px-5 sm:py-2.5 sm:text-lg font-extrabold uppercase tracking-wider text-white shadow-lg shadow-accent/25 hover:brightness-110 disabled:opacity-40 disabled:shadow-none"
             >
               {pending ? "Čuvanje…" : "Sačuvaj tim"}
             </button>
@@ -647,8 +652,8 @@ function MenuItem({ children, onClick, hint, danger }: { children: React.ReactNo
 
 function StatBox({ label, value, tone, tip }: { label: string; value: string; tone?: "bad" | "good"; tip?: string }) {
   return (
-    <div className="rounded-xl border border-line bg-surface-2/80 px-2 py-1.5 text-center" title={tip}>
-      <div className={`font-display text-xl font-bold leading-tight sm:text-2xl ${tone === "bad" ? "text-bad" : tone === "good" ? "text-good" : ""}`}>
+    <div className="rounded-xl border border-line bg-surface-2/80 px-2 py-1 text-center sm:py-1.5" title={tip}>
+      <div className={`font-display text-lg font-bold leading-tight sm:text-2xl ${tone === "bad" ? "text-bad" : tone === "good" ? "text-good" : ""}`}>
         {value}
       </div>
       <div className="font-display text-[10px] font-semibold uppercase tracking-[0.15em] text-muted sm:text-[11px]">{label}</div>

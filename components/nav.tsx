@@ -14,8 +14,11 @@ export async function Nav() {
   const name = profile?.display_name ?? "";
 
   return (
-    <nav className="flex flex-1 flex-wrap items-center gap-x-1">
-      <NavLinks />
+    // na telefonu: „contents“ – Odjava staje pored logoa, linkovi u jedan red ispod (skrol vodoravno)
+    <nav className="contents sm:flex sm:flex-1 sm:items-center sm:gap-x-1">
+      <div className="order-last -mx-2 flex w-full overflow-x-auto sm:order-none sm:mx-0 sm:w-auto sm:overflow-visible">
+        <NavLinks />
+      </div>
       <form action={signOut} className="ml-auto flex items-center gap-3 py-2">
         <span className="hidden items-center gap-2 text-sm text-muted sm:flex">
           <span className="grid h-7 w-7 place-items-center rounded-full bg-surface-2 font-display text-xs font-bold text-foreground ring-2 ring-accent/60">
