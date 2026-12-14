@@ -59,7 +59,7 @@ export type Player = {
 export type Round = {
   id: number;
   league_id: string;
-  term_id: number;
+  term_id: number | null;
   number: number;
   name: string;
   deadline: string;

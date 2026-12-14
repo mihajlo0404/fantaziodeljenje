@@ -14,7 +14,7 @@ async function Settings({ params, searchParams }: PageProps<"/liga/[id]/upravlja
   const team: Field[] = [
     { key: "starters_count", label: `Broj: ${labels.starters.toLowerCase()}`, step: "1" },
     { key: "bench_count", label: `Broj: ${labels.bench.toLowerCase()}`, step: "1" },
-    { key: "budget", label: "Budžet", hint: "krediti = budžet − vrednost tima", step: "0.01" },
+    { key: "budget", label: "Početni krediti", hint: "promena dodaje/oduzima razliku slobodnim kreditima svih timova", step: "0.01" },
     { key: "transfers_per_round", label: "Izmena po kolu", hint: `${labels.coach.toLowerCase()} se ne računa`, step: "1" },
   ];
   const scoring: Field[] = [

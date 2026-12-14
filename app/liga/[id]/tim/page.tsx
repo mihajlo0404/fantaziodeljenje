@@ -48,21 +48,14 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
 
   const allPlayers = (players ?? []) as Player[];
 
-  // krediti = budžet − vrednost tima (po trenutnim cenama); TeamBuilder oduzima vrednost tima
-  const available = Number(league.budget);
-
-  let isFirstOfTerm = true;
-  if (round) {
-    const { data: first } = await supabase
-      .from("rounds")
-      .select("number")
-      .eq("league_id", id)
-      .eq("term_id", round.term_id)
-      .order("number")
-      .limit(1)
-      .single();
-    isFirstOfTerm = first?.number === round.number;
-  }
+  // raspoloživo = slobodni krediti (ne menjaju se posle kola) + trenutna vrednost tima koji se „prodaje“;
+  // TeamBuilder oduzima vrednost novog tima → prikazuje slobodne kredite
+  const priceOf = new Map(allPlayers.map((p) => [p.id, Number(p.price)]));
+  const base = saved ?? prev;
+  const available =
+    team.bank == null || !base
+      ? Number(league.budget)
+      : Number(team.bank) + [...base.starters, ...base.bench, base.coach].reduce((s, pid) => s + (pid ? priceOf.get(pid) ?? 0 : 0), 0);
 
   const lastId = lastScored?.[0]?.id;
   const { data: lastResults } = lastId
@@ -130,7 +123,6 @@ async function MyTeam({ params, searchParams }: PageProps<"/liga/[id]/tim">) {
         initial={saved ?? prev ?? latest ?? { starters: [], bench: [], coach: null, captain: null }}
         prev={prev}
         available={available}
-        coachLocked={Boolean(prev?.coach) && !isFirstOfTerm}
         lastPoints={lastPoints}
         stats={stats}
         prediction={

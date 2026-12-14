@@ -214,26 +214,11 @@ export async function deletePlayer(fd: FormData) {
   );
 }
 
-// ---------- Periodi ----------
-export async function createTerm(fd: FormData) {
-  const supabase = await createClient();
-  const { count } = await supabase.from("terms").select("*", { count: "exact", head: true }).eq("league_id", lid(fd));
-  const { error } = await supabase.from("terms").insert({ league_id: lid(fd), name: str(fd, "name"), sort_order: (count ?? 0) + 1 });
-  finish(fd, "/upravljanje/kola", error, "Period dodat");
-}
-
-export async function updateTerm(fd: FormData) {
-  const supabase = await createClient();
-  const { error } = await supabase.from("terms").update({ name: str(fd, "name") }).eq("id", num(fd, "id")).eq("league_id", lid(fd));
-  finish(fd, "/upravljanje/kola", error);
-}
-
 // ---------- Kola ----------
 export async function createRound(fd: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.from("rounds").insert({
     league_id: lid(fd),
-    term_id: num(fd, "term_id"),
     number: num(fd, "number"),
     name: str(fd, "name"),
     deadline: str(fd, "deadline"),
@@ -245,7 +230,7 @@ export async function updateRound(fd: FormData) {
   const supabase = await createClient();
   const { error } = await supabase
     .from("rounds")
-    .update({ name: str(fd, "name"), deadline: str(fd, "deadline"), term_id: num(fd, "term_id") })
+    .update({ name: str(fd, "name"), deadline: str(fd, "deadline") })
     .eq("id", num(fd, "id"))
     .eq("league_id", lid(fd));
   finish(fd, "/upravljanje/kola", error);

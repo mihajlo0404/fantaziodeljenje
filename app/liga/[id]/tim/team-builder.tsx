@@ -45,7 +45,6 @@ export function TeamBuilder({
   initial,
   prev,
   available,
-  coachLocked,
   lastPoints,
   stats,
   prediction,
@@ -69,7 +68,6 @@ export function TeamBuilder({
   initial: Lineup;
   prev: Lineup | null;
   available: number;
-  coachLocked: boolean;
   lastPoints: Record<string, number | "ods.">;
   stats: Record<string, PlayerStat>;
   prediction?: PredictionProps | null;
@@ -236,7 +234,6 @@ export function TeamBuilder({
   }
 
   // ---------- prevlačenje (drag & drop) ----------
-  const canCoach = (id: string) => !(coachLocked && prev?.coach !== id);
 
   function startDrag(e: DragEvent, d: NonNullable<Drag>, label: string) {
     if (readOnly) return e.preventDefault();
@@ -371,7 +368,7 @@ export function TeamBuilder({
 
   const coachP = coach ? byId.get(coach) ?? null : null;
   const coachHot = over === "coach";
-  const coachAccepts = drag?.kind === "market" && drag.role === "coach" && canCoach(drag.id);
+  const coachAccepts = drag?.kind === "market" && drag.role === "coach";
   const teacherSeat = settings.coachEnabled ? (
     <button
       type="button"
@@ -383,7 +380,7 @@ export function TeamBuilder({
         e.preventDefault();
         const d = drag;
         endDrag();
-        if (d?.kind === "market" && d.role === "coach" && canCoach(d.id)) setCoach(d.id);
+        if (d?.kind === "market" && d.role === "coach") setCoach(d.id);
       }}
       className={`z-10 rounded-xl transition ${coachHot ? "scale-110" : ""}`}
       aria-label={`Izaberi: ${labels.coach}`}
@@ -420,7 +417,7 @@ export function TeamBuilder({
       {/* Traka sa kreditima i dugmetom „Sačuvaj“ – uvek vidljiva na vrhu */}
       <div className="sticky top-[var(--hdr)] z-20 -mx-1 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface/95 p-2 shadow-2xl backdrop-blur sm:flex-nowrap sm:gap-3 sm:p-2.5">
         <div className="grid flex-1 grid-cols-3 gap-2">
-          <StatBox label="Krediti" value={remaining.toFixed(2)} tone={remaining < -0.0001 ? "bad" : "good"} tip="Koliko ti je ostalo za kupovinu" />
+          <StatBox label="Slobodni krediti" value={remaining.toFixed(2)} tone={remaining < -0.0001 ? "bad" : "good"} tip="Ne menjaju se posle kola – kad igrači poskupe, raste vrednost tima, a pri prodaji dobijaš njihovu novu cenu" />
           <StatBox label="Vrednost tima" value={cost.toFixed(2)} tip="Zbir cena svih u timu" />
           <StatBox
             label="Izmene"
@@ -534,11 +531,6 @@ export function TeamBuilder({
                 <button className="shrink-0 underline hover:text-accent-2" onClick={() => setActive(null)}>otkaži</button>
               </div>
             )}
-            {tab === "coach" && coachLocked && (
-              <p className="mb-2 rounded-lg bg-accent-2/10 px-3 py-2 text-xs text-accent-2">
-                {labels.coach} se menja samo u prvom kolu perioda ({labels.period.toLowerCase()}).
-              </p>
-            )}
             <div className="mb-2 flex gap-2">
               <input
                 value={query}
@@ -578,7 +570,7 @@ export function TeamBuilder({
                 const outPrice = isCoach ? (coachP ? Number(coachP.price) : 0) : active && get(active) ? Number(byId.get(get(active)!)?.price ?? 0) : 0;
                 const cantAfford = !selected && Number(p.price) - outPrice > remaining + 0.0001;
                 const replacing = !isCoach && active != null && get(active) != null;
-                const disabled = isCoach ? selected || !canCoach(p.id) : full && !active;
+                const disabled = isCoach ? selected : full && !active;
                 const draggable = !disabled || (!isCoach && full);
                 return (
                   <li
@@ -617,13 +609,11 @@ export function TeamBuilder({
                       title={
                         selected
                           ? "Već izabran"
-                          : isCoach && !canCoach(p.id)
-                            ? "Može se menjati samo u prvom kolu perioda"
-                            : replacing
-                              ? `Ubaci umesto: ${activeName}`
-                              : disabled
-                                ? "Tim je pun – klikni igrača u timu pa izaberi zamenu, ili prevuci ovog igrača na mesto"
-                                : "Dodaj u tim"
+                          : replacing
+                            ? `Ubaci umesto: ${activeName}`
+                            : disabled
+                              ? "Tim je pun – klikni igrača u timu pa izaberi zamenu, ili prevuci ovog igrača na mesto"
+                              : "Dodaj u tim"
                       }
                     >
                       {selected ? "✓" : replacing ? "⇄" : "+"}

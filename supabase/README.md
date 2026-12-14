@@ -17,9 +17,11 @@ U Supabase → **SQL Editor** pokreni redom (svaki fajl jednom):
 13. `migrations/0013_katedra_linear.sql` – katedra: 25 − (prosek − procena), može u minus
 14. `migrations/0014_price_anchors.sql` – najslabiji (~55) koštaju 4, najbolji (~90) 17; krediti se najviše razlikuju između 60 i 90
 15. `migrations/0015_budget_change.sql` – (zamenjeno sa 0016)
-16. `migrations/0016_credits_budget_minus_value.sql` – krediti = budžet − vrednost tima
+16. `migrations/0016_credits_budget_minus_value.sql` – (zamenjeno sa 0017)
+17. `migrations/0017_free_credits.sql` – slobodni krediti se ne menjaju posle kola; promena početnih kredita važi za sve
+18. `migrations/0018_no_periods.sql` – nema više perioda (tromesečja); trener se menja u bilo kom kolu
 
-Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007**, **0008**, **0009**, **0010**, **0011**, **0012**, **0013**, **0014**, **0015** i **0016** (one koje još nisi). Tvoji postojeći igrači, kola i
+Ako si 0001–0003 već pokrenuo ranije, pokreni redom **0005**, **0006**, **0007**, **0008**, **0009**, **0010**, **0011**, **0012**, **0013**, **0014**, **0015**, **0016**, **0017** i **0018** (one koje još nisi). Tvoji postojeći igrači, kola i
 timovi automatski prelaze u ligu „Odeljenje Fantazi“, a ti (admin) postaješ njen vlasnik.
 
 ## Kako radi

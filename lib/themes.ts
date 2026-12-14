@@ -36,7 +36,6 @@ export type Labels = {
   starters: string; // zona startera
   bench: string; // zona rezervi
   coachSpot: string; // mesto trenera
-  period: string; // npr. Tromesečje
   round: string; // npr. Kolo
   event: string; // npr. Kontrolni
   absent: string; // npr. Odsutan
@@ -51,7 +50,6 @@ export const LABEL_FIELDS: { key: keyof Labels; title: string }[] = [
   { key: "starters", title: "Zona startera" },
   { key: "bench", title: "Zona rezervi" },
   { key: "coachSpot", title: "Mesto trenera" },
-  { key: "period", title: "Period (npr. tromesečje)" },
   { key: "round", title: "Kolo" },
   { key: "event", title: "Događaj (npr. kontrolni)" },
   { key: "absent", title: "Odsutan" },
@@ -103,7 +101,7 @@ export const THEMES: Theme[] = [
     labels: {
       player: "Učenik", players: "Učenici", coach: "Nastavnik", coaches: "Nastavnici",
       starters: "Klupe ispred", bench: "Zadnja klupa", coachSpot: "Katedra",
-      period: "Tromesečje", round: "Kolo", event: "Kontrolni", absent: "Odsutan",
+      round: "Kolo", event: "Kontrolni", absent: "Odsutan",
       result: "Rezultat kontrolnog",
     },
     defaults: { ...base, prediction_enabled: true, coach_enabled: false },
@@ -118,7 +116,7 @@ export const THEMES: Theme[] = [
     labels: {
       player: "Igrač", players: "Igrači", coach: "Trener", coaches: "Treneri",
       starters: "Na terenu", bench: "Klupa", coachSpot: "Trenerska zona",
-      period: "Deo sezone", round: "Kolo", event: "Utakmica", absent: "Nije igrao",
+      round: "Kolo", event: "Utakmica", absent: "Nije igrao",
       result: "Indeks korisnosti",
     },
     // indeks korisnosti je već „fantazi poen“: 1:1, bez pretvaranja
@@ -134,7 +132,7 @@ export const THEMES: Theme[] = [
     labels: {
       player: "Igrač", players: "Igrači", coach: "Trener", coaches: "Treneri",
       starters: "Na terenu", bench: "Rezerve", coachSpot: "Tehnička zona",
-      period: "Polusezona", round: "Kolo", event: "Utakmica", absent: "Nije igrao",
+      round: "Kolo", event: "Utakmica", absent: "Nije igrao",
       result: "Ocena igrača (1–10)",
     },
     defaults: rules(0, 10),
@@ -149,7 +147,7 @@ export const THEMES: Theme[] = [
     labels: {
       player: "Kolega", players: "Kolege", coach: "Šef", coaches: "Šefovi",
       starters: "Radni stolovi", bench: "Pripravnici", coachSpot: "Šefov sto",
-      period: "Kvartal", round: "Nedelja", event: "Radna nedelja", absent: "Na odmoru",
+      round: "Nedelja", event: "Radna nedelja", absent: "Na odmoru",
       result: "Učinak (0–100)",
     },
     defaults: base,
@@ -164,7 +162,7 @@ export const THEMES: Theme[] = [
     labels: {
       player: "Igrač", players: "Igrači", coach: "Trener", coaches: "Treneri",
       starters: "Glavna postava", bench: "Rezerve", coachSpot: "Analitičarski sto",
-      period: "Split", round: "Kolo", event: "Meč", absent: "Nije igrao",
+      round: "Kolo", event: "Meč", absent: "Nije igrao",
       result: "Rejting meča (0–30)",
     },
     defaults: rules(0, 30),
@@ -179,7 +177,7 @@ export const THEMES: Theme[] = [
     labels: {
       player: "Muzičar", players: "Muzičari", coach: "Dirigent", coaches: "Dirigenti",
       starters: "Prvi red", bench: "Drugi red", coachSpot: "Dirigentski pult",
-      period: "Sezona", round: "Nastup", event: "Nastup", absent: "Nije nastupio",
+      round: "Nastup", event: "Nastup", absent: "Nije nastupio",
       result: "Ocena nastupa (0–100)",
     },
     defaults: base,
@@ -194,7 +192,7 @@ export const THEMES: Theme[] = [
     labels: {
       player: "Kuvar", players: "Kuvari", coach: "Šef kuhinje", coaches: "Šefovi kuhinje",
       starters: "Glavni pult", bench: "Pomoćni pult", coachSpot: "Šefov pult",
-      period: "Sezona", round: "Izazov", event: "Izazov", absent: "Nije kuvao",
+      round: "Izazov", event: "Izazov", absent: "Nije kuvao",
       result: "Ocena žirija (0–50)",
     },
     defaults: rules(0, 50),
@@ -209,7 +207,7 @@ export const THEMES: Theme[] = [
     labels: {
       player: "Trkač", players: "Trkači", coach: "Trener", coaches: "Treneri",
       starters: "Na stazi", bench: "Rezerve", coachSpot: "Tribina",
-      period: "Sezona", round: "Kolo", event: "Trka", absent: "Nije trčao",
+      round: "Kolo", event: "Trka", absent: "Nije trčao",
       result: "Bodovi trke (0–100)",
     },
     defaults: base,
@@ -224,7 +222,7 @@ export const THEMES: Theme[] = [
     labels: {
       player: "Šahista", players: "Šahisti", coach: "Selektor", coaches: "Selektori",
       starters: "Prve table", bench: "Rezervne table", coachSpot: "Sudijski sto",
-      period: "Turnir", round: "Kolo", event: "Kolo turnira", absent: "Nije igrao",
+      round: "Kolo", event: "Kolo turnira", absent: "Nije igrao",
       result: "Poeni (0, 1 ili 3)",
     },
     defaults: rules(0, 3),
@@ -239,7 +237,7 @@ export const THEMES: Theme[] = [
     labels: {
       player: "Takmičar", players: "Takmičari", coach: "Mentor", coaches: "Mentori",
       starters: "Prvi tim", bench: "Rezerve", coachSpot: "Mentorsko mesto",
-      period: "Sezona", round: "Kolo", event: "Izazov", absent: "Nije učestvovao",
+      round: "Kolo", event: "Izazov", absent: "Nije učestvovao",
       result: "Poeni",
     },
     defaults: base,

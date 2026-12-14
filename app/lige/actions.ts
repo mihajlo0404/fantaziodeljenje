@@ -23,7 +23,6 @@ export async function createLeague(fd: FormData) {
     p_name: name,
     p_theme: theme.id,
     p_team_name: str(fd, "team_name"),
-    p_period_name: `1. ${theme.labels.period.toLowerCase()}`,
   });
   if (error || !id) fail("/lige/nova", error?.message ?? "Liga nije napravljena");
 
@@ -63,19 +62,15 @@ export async function createLeague(fd: FormData) {
       { league_id: id, name: `${theme.labels.coach} Milena`, role: "coach" as const, price: 10 },
       { league_id: id, name: `${theme.labels.coach} Dragan`, role: "coach" as const, price: 9 },
     ]);
-    const { data: term } = await supabase.from("terms").select("id").eq("league_id", id).limit(1).single();
-    if (term) {
-      const deadline = new Date();
-      deadline.setDate(deadline.getDate() + 7);
-      deadline.setHours(20, 0, 0, 0);
-      await supabase.from("rounds").insert({
-        league_id: id,
-        term_id: term.id,
-        number: 1,
-        name: `${theme.labels.event} 1`,
-        deadline: deadline.toISOString(),
-      });
-    }
+    const deadline = new Date();
+    deadline.setDate(deadline.getDate() + 7);
+    deadline.setHours(20, 0, 0, 0);
+    await supabase.from("rounds").insert({
+      league_id: id,
+      number: 1,
+      name: `${theme.labels.event} 1`,
+      deadline: deadline.toISOString(),
+    });
     redirect(`/liga/${id}?ok=${encodeURIComponent("Liga je spremna! Pozovi prijatelje i sastavi tim.")}`);
   }
 
