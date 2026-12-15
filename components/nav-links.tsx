@@ -20,12 +20,12 @@ export function NavLinks() {
           <Link
             key={l.href}
             href={l.href}
-            className={`relative shrink-0 whitespace-nowrap px-2 py-2 font-display text-sm sm:px-3 sm:py-4 sm:text-base font-bold uppercase tracking-wider transition-colors ${
+            className={`relative shrink-0 whitespace-nowrap px-2 py-2.5 font-display text-base sm:px-3 sm:py-4 sm:text-base font-bold uppercase tracking-wider transition-colors ${
               active ? "text-foreground" : "text-muted hover:text-foreground"
             }`}
           >
             {l.label}
-            {active && <span className="absolute inset-x-2 bottom-0 h-[3px] sm:inset-x-3 rounded-t bg-accent" />}
+            {active && <span className="absolute bottom-2 left-0 top-2 w-[3px] sm:inset-x-3 sm:bottom-0 sm:left-auto sm:top-auto sm:h-[3px] sm:w-auto rounded-t bg-accent" />}
           </Link>
         );
       })}

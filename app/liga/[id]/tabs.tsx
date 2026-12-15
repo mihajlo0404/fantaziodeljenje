@@ -12,17 +12,17 @@ export function LeagueTabs({ base, isAdmin, accent }: { base: string; isAdmin: b
     ...(isAdmin ? [{ href: `${base}/upravljanje`, label: "Upravljanje", active: path.startsWith(`${base}/upravljanje`) }] : []),
   ];
   return (
-    <nav className="relative -mx-1 mt-4 flex gap-1 overflow-x-auto">
+    <nav className="relative -mx-1 mt-2 flex sm:mt-4 gap-1 overflow-x-auto">
       {tabs.map((t) => (
         <Link
           key={t.href}
           href={t.href}
-          className={`relative shrink-0 px-3 pb-3 pt-1 font-display text-base font-bold uppercase tracking-wider transition-colors ${
+          className={`relative shrink-0 px-2 pb-2 pt-1 font-display text-sm sm:px-3 sm:pb-3 sm:text-base font-bold uppercase tracking-wider transition-colors ${
             t.active ? "text-foreground" : "text-muted hover:text-foreground"
           }`}
         >
           {t.label}
-          {t.active && <span className="absolute inset-x-3 bottom-0 h-1 rounded-t" style={{ background: accent }} />}
+          {t.active && <span className="absolute inset-x-2 bottom-0 h-1 sm:inset-x-3 rounded-t" style={{ background: accent }} />}
         </Link>
       ))}
     </nav>

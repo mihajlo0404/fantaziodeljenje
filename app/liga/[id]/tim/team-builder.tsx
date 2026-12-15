@@ -420,8 +420,8 @@ export function TeamBuilder({
   return (
     <div className="space-y-4" style={{ ["--hdr" as string]: `${headerH}px` }}>
       {/* Traka sa kreditima i dugmetom „Sačuvaj“ – uvek vidljiva na vrhu */}
-      <div className="sticky top-[var(--hdr)] z-20 -mx-1 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-surface/95 p-2 shadow-2xl backdrop-blur sm:flex-nowrap sm:gap-3 sm:p-2.5">
-        <div className="grid flex-1 grid-cols-3 gap-2">
+      <div className="sticky top-[var(--hdr)] z-20 -mx-1 flex items-center gap-1.5 rounded-xl border border-line bg-surface/95 p-1.5 shadow-2xl backdrop-blur sm:gap-3 sm:rounded-2xl sm:p-2.5">
+        <div className="grid min-w-0 flex-1 grid-cols-3 gap-1 sm:gap-2">
           <StatBox label="Slobodni krediti" value={remaining.toFixed(2)} tone={remaining < -0.0001 ? "bad" : "good"} tip="Ne menjaju se posle kola – kad igrači poskupe, raste vrednost tima, a pri prodaji dobijaš njihovu novu cenu" />
           <StatBox label="Vrednost tima" value={cost.toFixed(2)} tip="Zbir cena svih u timu" />
           <StatBox
@@ -432,8 +432,8 @@ export function TeamBuilder({
           />
         </div>
         {!readOnly && (
-          <div className="flex w-full items-center gap-3 sm:w-auto">
-            <div className="min-w-0 flex-1 text-xs sm:w-52 sm:flex-none sm:text-sm">
+          <div className="flex shrink-0 items-center gap-3">
+            <div className="hidden min-w-0 text-sm sm:block sm:w-52">
               {msg ? (
                 <span className={msg.ok ? "text-good" : "text-bad"}>{msg.text}</span>
               ) : problems.length ? (
@@ -450,13 +450,28 @@ export function TeamBuilder({
               disabled={pending || problems.length > 0}
               data-tip={problems.length ? problems.join(" · ") : "Sačuvaj tim za ovo kolo"}
               data-tip-pos="below-end"
-              className="orange-band shrink-0 rounded-xl px-4 py-2 font-display text-base sm:px-5 sm:py-2.5 sm:text-lg font-extrabold uppercase tracking-wider text-white shadow-lg shadow-accent/25 hover:brightness-110 disabled:opacity-40 disabled:shadow-none"
+              className="orange-band shrink-0 rounded-lg px-3 py-2 font-display text-sm sm:rounded-xl sm:px-5 sm:py-2.5 sm:text-lg font-extrabold uppercase tracking-wider text-white shadow-lg shadow-accent/25 hover:brightness-110 disabled:opacity-40 disabled:shadow-none"
             >
-              {pending ? "Čuvanje…" : "Sačuvaj tim"}
+              {pending ? "Čuvanje…" : <>Sačuvaj<span className="hidden sm:inline"> tim</span></>}
             </button>
           </div>
         )}
       </div>
+
+      {!readOnly && (
+        <div className="-mt-2 px-1 text-xs sm:hidden">
+          {msg ? (
+                <span className={msg.ok ? "text-good" : "text-bad"}>{msg.text}</span>
+              ) : problems.length ? (
+                <span className="text-muted" title={problems.join("\n")}>
+                  {problems[0]}
+                  {problems.length > 1 && <span className="text-accent-2"> (+{problems.length - 1})</span>}
+                </span>
+              ) : (
+                <span className="text-good">Tim je spreman ✓</span>
+              )}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0">
@@ -652,11 +667,11 @@ function MenuItem({ children, onClick, hint, danger }: { children: React.ReactNo
 
 function StatBox({ label, value, tone, tip }: { label: string; value: string; tone?: "bad" | "good"; tip?: string }) {
   return (
-    <div className="rounded-xl border border-line bg-surface-2/80 px-2 py-1 text-center sm:py-1.5" title={tip}>
-      <div className={`font-display text-lg font-bold leading-tight sm:text-2xl ${tone === "bad" ? "text-bad" : tone === "good" ? "text-good" : ""}`}>
+    <div className="min-w-0 rounded-lg border border-line bg-surface-2/80 px-1 py-0.5 text-center sm:rounded-xl sm:px-2 sm:py-1.5" title={tip}>
+      <div className={`font-display text-base font-bold leading-tight sm:text-2xl ${tone === "bad" ? "text-bad" : tone === "good" ? "text-good" : ""}`}>
         {value}
       </div>
-      <div className="font-display text-[10px] font-semibold uppercase tracking-[0.15em] text-muted sm:text-[11px]">{label}</div>
+      <div className="truncate font-display text-[9px] font-semibold uppercase tracking-wider text-muted sm:text-[11px] sm:tracking-[0.15em]">{label}</div>
     </div>
   );
 }

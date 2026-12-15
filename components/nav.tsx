@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/(auth)/actions";
 import { initials } from "./seat";
 import { NavLinks } from "./nav-links";
+import { MobileMenu } from "./mobile-menu";
 
 export async function Nav() {
   const supabase = await createClient();
@@ -14,22 +15,25 @@ export async function Nav() {
   const name = profile?.display_name ?? "";
 
   return (
-    // na telefonu: „contents“ – Odjava staje pored logoa, linkovi u jedan red ispod (skrol vodoravno)
-    <nav className="contents sm:flex sm:flex-1 sm:items-center sm:gap-x-1">
-      <div className="order-last -mx-2 flex w-full overflow-x-auto sm:order-none sm:mx-0 sm:w-auto sm:overflow-visible">
+    // na telefonu: sklopljen iza ☰, otvara se kao lista ispod logoa
+    <MobileMenu>
+      <div className="flex flex-col sm:flex-row">
         <NavLinks />
       </div>
-      <form action={signOut} className="ml-auto flex items-center gap-3 py-2">
-        <span className="hidden items-center gap-2 text-sm text-muted sm:flex">
+      <form
+        action={signOut}
+        className="mt-1 flex items-center justify-between gap-3 border-t border-line pt-2 sm:ml-auto sm:mt-0 sm:justify-start sm:border-0 sm:py-2"
+      >
+        <span className="flex items-center gap-2 text-sm text-muted">
           <span className="grid h-7 w-7 place-items-center rounded-full bg-surface-2 font-display text-xs font-bold text-foreground ring-2 ring-accent/60">
             {initials(name || "?")}
           </span>
           {name}
         </span>
-        <button className="font-display text-sm font-semibold uppercase tracking-wider text-muted hover:text-foreground">
+        <button className="px-2 py-2 font-display text-sm font-semibold uppercase tracking-wider text-muted hover:text-foreground sm:px-0">
           Odjava
         </button>
       </form>
-    </nav>
+    </MobileMenu>
   );
 }
