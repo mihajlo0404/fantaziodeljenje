@@ -106,15 +106,16 @@ function Game({ dive, today }: { dive: Dive; today: string }) {
           onChange={(s) => update(current.id, s)}
         />
       ) : (
-        <p className="rounded-2xl border border-accent/50 bg-accent/10 p-4 font-display text-xl font-bold uppercase">
-          Gotovo za danas: {total} poena. Nova pitanja sutra.
-        </p>
+        <div className="rounded-2xl border border-accent/50 bg-accent/10 p-4">
+          <p className="font-display text-xl font-bold uppercase">Gotovo za danas: {total} poena. Nova pitanja sutra.</p>
+          <p className="text-sm text-muted">Ispod su svi priznati odgovori za svako pitanje; tvoj je označen.</p>
+        </div>
       )}
 
       {finished.length > 0 && (
         <ol className="space-y-2">
           {qs.map((q, i) =>
-            isDone(saved[q.id]) ? <Result key={q.id} n={i + 1} q={q} state={saved[q.id]} /> : null,
+            isDone(saved[q.id]) ? <Result key={q.id} n={i + 1} q={q} state={saved[q.id]} all={!current} /> : null,
           )}
         </ol>
       )}
@@ -232,8 +233,8 @@ function Active({
   );
 }
 
-/** Završeno pitanje: odgovor, poeni i ostali priznati odgovori. */
-function Result({ n, q, state }: { n: number; q: Question; state: QState }) {
+/** Završeno pitanje: odgovor, poeni i priznati odgovori (posle cele igre odmah otvoreni). */
+function Result({ n, q, state, all }: { n: number; q: Question; state: QState; all: boolean }) {
   const missed = state.hit ? state.tries.slice(0, -1) : state.tries;
   return (
     <li className="rounded-2xl border border-line bg-surface/90 p-4">
@@ -254,30 +255,54 @@ function Result({ n, q, state }: { n: number; q: Question; state: QState }) {
           {missed.length > 0 && (
             <p className="mt-1 text-sm text-muted">Nije na listi: {missed.map((t) => `„${t}"`).join(", ")}</p>
           )}
-          <Reveal q={q} />
+          {all ? (
+            <div className="mt-3 border-t border-line pt-3">
+              <div className="mb-1 font-display text-[11px] font-semibold uppercase tracking-[0.15em] text-muted">
+                Svi priznati odgovori ({q.answers.length})
+              </div>
+              <AnswerList q={q} hit={state.hit} />
+            </div>
+          ) : (
+            <details className="mt-2 text-sm">
+              <summary className="cursor-pointer text-muted hover:text-foreground">
+                Svi priznati odgovori ({q.answers.length})
+              </summary>
+              <div className="mt-2">
+                <AnswerList q={q} hit={state.hit} />
+              </div>
+            </details>
+          )}
         </div>
       </div>
     </li>
   );
 }
 
-/** Po nekoliko priznatih odgovora iz svakog nivoa. */
-function Reveal({ q }: { q: Question }) {
+/** Svi priznati odgovori, po nivoima; tvoj je označen. */
+function AnswerList({ q, hit }: { q: Question; hit: Answer | null }) {
   return (
-    <details className="mt-2 text-sm">
-      <summary className="cursor-pointer text-muted hover:text-foreground">Ostali priznati odgovori ({q.answers.length})</summary>
-      <ul className="mt-2 space-y-1">
-        {([10, 30, 60, 85] as Points[]).map((p) => {
-          const list = q.answers.filter((a) => a.points === p);
-          if (!list.length) return null;
-          return (
-            <li key={p} className="flex gap-2">
-              <span className="w-10 shrink-0 font-display font-bold text-muted">+{p}</span>
-              <span>{list.map((a) => a.label).join(", ")}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </details>
+    <ul className="space-y-1.5 text-sm">
+      {([10, 30, 60, 85] as Points[]).map((p) => {
+        const list = q.answers.filter((a) => a.points === p);
+        if (!list.length) return null;
+        return (
+          <li key={p} className="flex gap-2">
+            <span className="w-10 shrink-0 font-display font-bold text-muted">+{p}</span>
+            <span className="min-w-0">
+              {list.map((a, i) => (
+                <span key={a.label}>
+                  {i > 0 && ", "}
+                  {hit?.label === a.label ? (
+                    <mark className="rounded bg-accent/25 px-1 font-semibold text-foreground">{a.label}</mark>
+                  ) : (
+                    a.label
+                  )}
+                </span>
+              ))}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
