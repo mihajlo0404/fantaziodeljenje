@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/lige/nova", label: "Nova liga", match: (p: string) => p.startsWith("/lige/nova") },
   { href: "/pridruzi", label: "Pridruži se", match: (p: string) => p.startsWith("/pridruzi") },
   { href: "/fantazi", label: "Sve fantazi", match: (p: string) => p.startsWith("/fantazi") },
+  { href: "/mg-bre", label: "MG bre", match: (p: string) => p.startsWith("/mg-bre") },
 ];
 
 export function NavLinks() {
@@ -20,12 +21,12 @@ export function NavLinks() {
           <Link
             key={l.href}
             href={l.href}
-            className={`relative shrink-0 whitespace-nowrap px-2 py-2.5 font-display text-base sm:px-3 sm:py-4 sm:text-base font-bold uppercase tracking-wider transition-colors ${
+            className={`relative shrink-0 whitespace-nowrap px-2 py-2.5 font-display text-base lg:px-3 lg:py-4 lg:text-base font-bold uppercase tracking-wider transition-colors ${
               active ? "text-foreground" : "text-muted hover:text-foreground"
             }`}
           >
             {l.label}
-            {active && <span className="absolute bottom-2 left-0 top-2 w-[3px] sm:inset-x-3 sm:bottom-0 sm:left-auto sm:top-auto sm:h-[3px] sm:w-auto rounded-t bg-accent" />}
+            {active && <span className="absolute bottom-2 left-0 top-2 w-[3px] lg:inset-x-3 lg:bottom-0 lg:left-auto lg:top-auto lg:h-[3px] lg:w-auto rounded-t bg-accent" />}
           </Link>
         );
       })}
