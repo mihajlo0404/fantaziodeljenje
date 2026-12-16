@@ -1,16 +1,25 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { TIERS, diveFor, match, type Answer, type Dive, type Points, type Question } from "@/lib/mg-bre";
 import { btnCls, inputCls } from "@/components/ui";
 
 const MAX_TRIES = 3;
+const LIMIT_MS = 25_000;
 
-type QState = { tries: string[]; hit: Answer | null };
+type QState = {
+  tries: string[];
+  hit: Answer | null;
+  /** kad je pitanje otvoreno (ms); vreme teče i ako osvežiš stranicu */
+  startedAt?: number;
+  timedOut?: boolean;
+};
 type Saved = Record<string, QState>;
 
+const EMPTY: QState = { tries: [], hit: null };
 const belgradeDate = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Belgrade" }).format(new Date());
 const noop = () => () => {};
+const isDone = (s?: QState) => Boolean(s && (s.hit || s.timedOut || s.tries.length >= MAX_TRIES));
 
 const TIER_CLS: Record<Points, string> = {
   10: "border-line bg-surface-2 text-foreground",
@@ -36,32 +45,45 @@ export function MgBre() {
   return <Game key={dive.date} dive={dive} today={today} />;
 }
 
+function load(key: string): Saved {
+  let saved: Saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(key) ?? "{}") as Saved;
+  } catch {}
+  // pitanje kome je vreme isteklo dok stranica nije bila otvorena
+  const now = Date.now();
+  for (const s of Object.values(saved)) {
+    if (!isDone(s) && s.startedAt && now - s.startedAt >= LIMIT_MS) s.timedOut = true;
+  }
+  return saved;
+}
+
 function Game({ dive, today }: { dive: Dive; today: string }) {
   const storeKey = `mgbre:${dive.date}`;
-  const [saved, setSaved] = useState<Saved>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(storeKey) ?? "{}") as Saved;
-    } catch {
-      return {};
-    }
-  });
+  const [saved, setSaved] = useState<Saved>(() => load(storeKey));
 
   const update = (id: string, s: QState) => {
-    const next = { ...saved, [id]: s };
-    setSaved(next);
-    localStorage.setItem(storeKey, JSON.stringify(next));
+    setSaved((prev) => {
+      const next = { ...prev, [id]: s };
+      localStorage.setItem(storeKey, JSON.stringify(next));
+      return next;
+    });
   };
 
-  const total = dive.questions.reduce((sum, q) => sum + (saved[q.id]?.hit?.points ?? 0), 0);
-  const max = dive.questions.reduce((sum, q) => sum + Math.max(...q.answers.map((a) => a.points)), 0);
-  const done = dive.questions.filter((q) => isDone(saved[q.id])).length;
+  const qs = dive.questions;
+  const total = qs.reduce((sum, q) => sum + (saved[q.id]?.hit?.points ?? 0), 0);
+  const max = qs.reduce((sum, q) => sum + Math.max(...q.answers.map((a) => a.points)), 0);
+  const idx = qs.findIndex((q) => !isDone(saved[q.id]));
+  const current = idx >= 0 ? qs[idx] : null;
+  const finished = qs.filter((q) => isDone(saved[q.id]));
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-line bg-surface/90 p-4 shadow-lg shadow-black/20">
         <div>
           <div className="font-display text-[11px] font-semibold uppercase tracking-[0.15em] text-muted">
-            {dive.date === today ? "Današnja pitanja" : `Pitanja od ${dive.date.split("-").reverse().join(".")}.`} · {done}/{dive.questions.length}
+            {dive.date === today ? "Današnja pitanja" : `Pitanja od ${dive.date.split("-").reverse().join(".")}.`} ·{" "}
+            {finished.length}/{qs.length}
           </div>
           <div className="font-display text-4xl font-extrabold leading-none">
             {total} <span className="text-lg text-muted">/ {max}</span>
@@ -74,87 +96,172 @@ function Game({ dive, today }: { dive: Dive; today: string }) {
         </div>
       </div>
 
-      <ol className="space-y-3">
-        {dive.questions.map((q, i) => (
-          <QuestionCard key={q.id} n={i + 1} q={q} state={saved[q.id] ?? { tries: [], hit: null }} onChange={(s) => update(q.id, s)} />
-        ))}
-      </ol>
+      {current ? (
+        <Active
+          key={current.id}
+          n={idx + 1}
+          count={qs.length}
+          q={current}
+          state={saved[current.id] ?? EMPTY}
+          onChange={(s) => update(current.id, s)}
+        />
+      ) : (
+        <p className="rounded-2xl border border-accent/50 bg-accent/10 p-4 font-display text-xl font-bold uppercase">
+          Gotovo za danas: {total} poena. Nova pitanja sutra.
+        </p>
+      )}
+
+      {finished.length > 0 && (
+        <ol className="space-y-2">
+          {qs.map((q, i) =>
+            isDone(saved[q.id]) ? <Result key={q.id} n={i + 1} q={q} state={saved[q.id]} /> : null,
+          )}
+        </ol>
+      )}
 
       <p className="text-xs text-muted">
-        Ređi odgovor nosi više poena. Imaš {MAX_TRIES} pokušaja po pitanju; odgovori se čuvaju na ovom uređaju.
+        Pitanja idu jedno za drugim. Za svako imaš {LIMIT_MS / 1000} sekundi i {MAX_TRIES} pokušaja. Ređi odgovor nosi više
+        poena. Odgovori se čuvaju na ovom uređaju.
       </p>
     </div>
   );
 }
 
-const isDone = (s?: QState) => Boolean(s && (s.hit || s.tries.length >= MAX_TRIES));
-
-function QuestionCard({ n, q, state, onChange }: { n: number; q: Question; state: QState; onChange: (s: QState) => void }) {
+/** Pitanje koje je na redu: prvo dugme za početak, pa 25 s za odgovor. */
+function Active({
+  n,
+  count,
+  q,
+  state,
+  onChange,
+}: {
+  n: number;
+  count: number;
+  q: Question;
+  state: QState;
+  onChange: (s: QState) => void;
+}) {
   const [text, setText] = useState("");
-  const done = isDone(state);
-  const missed = state.hit ? state.tries.slice(0, -1) : state.tries;
+  const [left, setLeft] = useState(LIMIT_MS);
+  const started = state.startedAt != null;
 
+  useEffect(() => {
+    if (state.startedAt == null) return;
+    const startedAt = state.startedAt;
+    const tick = () => {
+      const rest = LIMIT_MS - (Date.now() - startedAt);
+      setLeft(Math.max(0, rest));
+      if (rest <= 0) onChange({ ...state, timedOut: true });
+    };
+    tick();
+    const t = setInterval(tick, 200);
+    return () => clearInterval(t);
+    // onChange se pravi u svakom renderu; tajmer zavisi samo od stanja pitanja
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+
+  if (!started) {
+    return (
+      <div className="rounded-2xl border border-line bg-surface/90 p-5 text-center shadow-lg shadow-black/20">
+        <div className="font-display text-sm font-semibold uppercase tracking-[0.15em] text-muted">
+          Pitanje {n} od {count}
+        </div>
+        <p className="mt-1 text-sm text-muted">Kad klikneš, imaš {LIMIT_MS / 1000} sekundi.</p>
+        <button className={`${btnCls} mt-3`} onClick={() => onChange({ ...state, startedAt: Date.now() })} autoFocus>
+          {n === 1 ? "Počni" : "Sledeće pitanje"}
+        </button>
+      </div>
+    );
+  }
+
+  const secs = Math.ceil(left / 1000);
   const submit = () => {
     const value = text.trim();
-    if (!value || done) return;
-    onChange({ tries: [...state.tries, value], hit: match(q, value) });
+    if (!value || left <= 0) return;
+    onChange({ ...state, tries: [...state.tries, value], hit: match(q, value) });
     setText("");
   };
 
   return (
-    <li className="rounded-2xl border border-line bg-surface/90 p-4 shadow-lg shadow-black/20">
+    <div className="rounded-2xl border border-accent/60 bg-surface/90 p-4 shadow-lg shadow-black/20">
       <div className="flex items-start gap-3">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-2 font-display text-lg font-bold text-muted">{n}</span>
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-xl font-bold leading-tight">{q.text}</h2>
+          <div className="font-display text-[11px] font-semibold uppercase tracking-[0.15em] text-muted">
+            Pitanje {n} od {count}
+          </div>
+          <h2 className="font-display text-2xl font-bold leading-tight">{q.text}</h2>
           {q.hint && <p className="text-sm text-muted">{q.hint}</p>}
+        </div>
+        <div
+          className={`grid h-14 w-14 shrink-0 place-items-center rounded-full border-2 font-display text-2xl font-extrabold ${
+            secs <= 5 ? "border-bad text-bad" : "border-line text-foreground"
+          }`}
+          aria-label={`Još ${secs} sekundi`}
+        >
+          {secs}
         </div>
       </div>
 
-      <div className="mt-3 pl-11">
-        {state.hit ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-semibold">{state.hit.label}</span>
-            <Tier points={state.hit.points} />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+        className="mt-3 flex gap-2"
+      >
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          className={inputCls}
+          placeholder="Tvoj odgovor"
+          autoComplete="off"
+          autoFocus
+          enterKeyHint="send"
+        />
+        <button className={`${btnCls} shrink-0 px-4`} disabled={!text.trim()}>
+          Pošalji
+        </button>
+      </form>
+
+      {state.tries.length > 0 && (
+        <p className="mt-2 text-sm text-muted">
+          Nije na listi: {state.tries.map((t) => `„${t}"`).join(", ")} · još {MAX_TRIES - state.tries.length}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Završeno pitanje: odgovor, poeni i ostali priznati odgovori. */
+function Result({ n, q, state }: { n: number; q: Question; state: QState }) {
+  const missed = state.hit ? state.tries.slice(0, -1) : state.tries;
+  return (
+    <li className="rounded-2xl border border-line bg-surface/90 p-4">
+      <div className="flex items-start gap-3">
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-surface-2 font-display font-bold text-muted">{n}</span>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-display text-lg font-bold leading-tight">{q.text}</h3>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            {state.hit ? (
+              <>
+                <span className="font-semibold">{state.hit.label}</span>
+                <Tier points={state.hit.points} />
+              </>
+            ) : (
+              <span className="text-sm text-bad">{state.timedOut ? "Isteklo vreme" : "Nema pogotka"} · 0 poena</span>
+            )}
           </div>
-        ) : done ? (
-          <p className="text-sm text-bad">Nema poena za ovo pitanje.</p>
-        ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              submit();
-            }}
-            className="flex gap-2"
-          >
-            <input
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              className={inputCls}
-              placeholder="Tvoj odgovor"
-              autoComplete="off"
-              enterKeyHint="send"
-            />
-            <button className={`${btnCls} shrink-0 px-4`} disabled={!text.trim()}>
-              Pošalji
-            </button>
-          </form>
-        )}
-
-        {missed.length > 0 && (
-          <p className="mt-2 text-sm text-muted">
-            Nije na listi: {missed.map((t) => `„${t}"`).join(", ")}
-            {!done && ` · još ${MAX_TRIES - state.tries.length}`}
-          </p>
-        )}
-
-        {done && <Reveal q={q} />}
+          {missed.length > 0 && (
+            <p className="mt-1 text-sm text-muted">Nije na listi: {missed.map((t) => `„${t}"`).join(", ")}</p>
+          )}
+          <Reveal q={q} />
+        </div>
       </div>
     </li>
   );
 }
 
-/** Posle pitanja: po nekoliko priznatih odgovora iz svakog nivoa. */
+/** Po nekoliko priznatih odgovora iz svakog nivoa. */
 function Reveal({ q }: { q: Question }) {
   return (
     <details className="mt-2 text-sm">
